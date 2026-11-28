@@ -16,6 +16,30 @@
 
 </div>
 
+## Schnellinstallation
+
+Windows PowerShell 5.1 öffnen und folgenden Befehl ausführen:
+
+```powershell
+irm https://owonexowo.github.io/NEX-Dashboard/install.ps1 | iex
+```
+
+Der Online-Installer ermittelt die neueste stabile Version, prüft die SHA-256-Prüfsummen des ZIP-Archivs und der entpackten PowerShell-Datei und startet anschließend den ursprünglichen Setup-Assistenten. WinGet und Scoop sind nicht erforderlich.
+
+Vor der Ausführung heruntergeladenen Codes den [Quellcode des Online-Installers](install.ps1) prüfen. Alternativ das EasyInstall-ZIP unter [Releases](https://github.com/owoNEXowo/NEX-Dashboard/releases) herunterladen, entpacken und `Install.cmd` starten.
+
+## Sicherheit & Transparenz
+
+VirusTotal-Berichte für Version v2.7.2 und den Online-Installer, geprüft am 29. November 2026:
+
+| Datei | Prüfergebnis |
+| --- | ---: |
+| NexDashboard-2.7.2-EasyInstall.zip | [0/63](https://www.virustotal.com/gui/file/1efcf4fb79738fb5d65af35816bec1efefa8875de750238f2824a3fbe4b17e3f) |
+| NexDashboard-2.7.2-Public.ps1 | [0/61](https://www.virustotal.com/gui/file/4f99ff473c986875ced40f58f1bf9aba74d7e83c1d28adc67d187deab9e5d047) |
+| install.ps1 | [0/62](https://www.virustotal.com/gui/file/92dce529c347dfc1937dd68fd5ae7db5d71428c7022cb114e68e9d87f2a9179a) |
+
+Diese Berichte gelten nur für die konkret geprüften Dateien, identifiziert durch SHA-256. Keine Erkennungen sind keine Sicherheitsgarantie. Ergebnisse können sich ändern; neue Versionen benötigen eigene Prüfungen. Heruntergeladene Dateien mit den [Release-Prüfsummen](https://github.com/owoNEXowo/NEX-Dashboard/releases/tag/v2.7.2) oder dem Hash im jeweiligen Bericht vergleichen. Der Online-Installer ist quelloffen, seine Authentizität wird jedoch durch den Einzeilenbefehl nicht unabhängig geprüft.
+
 ## Neuerungen in 2.7.2
 
 Öffnen Sie **F1 → Hilfe und Feedback** oder suchen Sie mit Ctrl+K. Die Funktion ist auch im NEX Update-Center verfügbar. GitHub öffnet sich im Browser; Daten werden nicht automatisch gesendet.
@@ -170,8 +194,6 @@ Die Größenanpassung hängt von der Konsole und der PSReadLine-Version ab; lang
 - **Plugin-Manager:** integrierte Widgets für Akkustand, Sitzungsdauer und Schnellzugriffe aktivieren. Externe Skripte werden nicht ausgeführt.
 - **Animationsstudio:** fünf Ladeanimationen, einstellbare Geschwindigkeit und Vorschau.
 - **Kontexthilfe:** Erläuterungen in Einstellungsdialogen, Hilfe über `F1` und gepunktete Trennlinien in den Einstellungen.
-
-**Installation:** EasyInstall-ZIP unter [Releases](https://github.com/owoNEXowo/NEX-Dashboard/releases) herunterladen, entpacken und `Install.cmd` starten. Dem Assistenten folgen.
 
 **Updates:** ab Version 2.5.0 können kompatible veröffentlichte Releases über das Update-Center gesucht und installiert werden. Lokale `.ps1`-Updates bleiben möglich.
 
