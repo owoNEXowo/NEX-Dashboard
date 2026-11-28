@@ -1,4 +1,5 @@
-﻿# NEX Dashboard - online installer (test build)
+# NEX Dashboard - online installer (test build)
+& {
 [CmdletBinding()]
 param([switch]$CheckOnly)
 
@@ -117,3 +118,4 @@ try {
         catch { Write-Warning $m.Cleanup }
     }
 }
+} @args
