@@ -16,6 +16,30 @@
 
 </div>
 
+## Quick installation
+
+Open Windows PowerShell 5.1 and run:
+
+```powershell
+irm https://owonexowo.github.io/NEX-Dashboard/install.ps1 | iex
+```
+
+The online installer finds the latest stable release, checks the SHA-256 digests of the ZIP and extracted PowerShell file, then opens the original setup wizard. No WinGet or Scoop is required.
+
+Review the [online installer source](install.ps1) before running downloaded code. Prefer a manual installation? Download the EasyInstall ZIP from [Releases](https://github.com/owoNEXowo/NEX-Dashboard/releases), extract it and run `Install.cmd`.
+
+## Security & transparency
+
+VirusTotal reports for the v2.7.2 release and the online installer scanned on 29 November 2026:
+
+| File | Scan result |
+| --- | ---: |
+| NexDashboard-2.7.2-EasyInstall.zip | [0/63](https://www.virustotal.com/gui/file/1efcf4fb79738fb5d65af35816bec1efefa8875de750238f2824a3fbe4b17e3f) |
+| NexDashboard-2.7.2-Public.ps1 | [0/61](https://www.virustotal.com/gui/file/4f99ff473c986875ced40f58f1bf9aba74d7e83c1d28adc67d187deab9e5d047) |
+| install.ps1 | [0/62](https://www.virustotal.com/gui/file/92dce529c347dfc1937dd68fd5ae7db5d71428c7022cb114e68e9d87f2a9179a) |
+
+These reports apply only to the exact scanned files, identified by SHA-256. Zero detections do not guarantee safety. Results can change over time; newer builds require their own checks. Compare downloaded files with the [release checksums](https://github.com/owoNEXowo/NEX-Dashboard/releases/tag/v2.7.2) or the hash in the linked report. The online installer is open source; its own integrity is not independently authenticated by the one-line command.
+
 ## What's new in 2.7.2
 
 Need help? Open **F1 → Support and feedback** or find it using Ctrl+K. You can also use the NEX Update Center. GitHub opens in your browser; no reports or personal data are sent automatically.
@@ -170,8 +194,6 @@ The startup resize behavior depends on the console and PSReadLine version; long 
 - **Plugin Manager:** enable built-in battery, session time and shortcut widgets. No external scripts are executed.
 - **Animation Studio:** choose from five loading animations, adjust speed and preview the result.
 - **Contextual help:** explanations inside setting dialogs, `F1` help, and clearer dotted setting rows.
-
-**Installation:** Download the EasyInstall ZIP from [Releases](https://github.com/owoNEXowo/NEX-Dashboard/releases), extract it and run `Install.cmd`. Follow the setup wizard.
 
 **Updates:** from version 2.5.0 onward, use Update Center to check for and install compatible published releases. Local `.ps1` updates are still supported.
 
