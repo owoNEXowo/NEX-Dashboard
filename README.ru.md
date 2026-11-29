@@ -1,6 +1,6 @@
 <div align="center">
 
-# NEX Dashboard
+<a href="https://owonexowo.github.io/NEX-Dashboard/?lang=ru"><img src="docs/assets/nex-banner.svg" alt="NEX Dashboard" width="100%"></a>
 
 **Твой терминал. Твой стиль. Твой контроль.**
 
@@ -14,15 +14,37 @@
 
 [English](README.md) · **Русский** · [Deutsch](README.de.md)
 
+<p><a href="https://owonexowo.github.io/NEX-Dashboard/?lang=ru">Сайт</a> &nbsp;·&nbsp; <a href="https://github.com/owoNEXowo/NEX-Dashboard/releases">Релизы</a> &nbsp;·&nbsp; <a href="https://owonexowo.github.io/NEX-Dashboard/?lang=ru#gallery">Галерея</a></p>
+
 </div>
+
+## О NEX Dashboard
+
+Настраиваемый Dashboard для Windows PowerShell: мониторинг комплектующих и сети, 32 варианта оформления, стили Fastfetch, иконки Nerd Font, игровой режим, управление электропитанием, запуск приложений, проводник, диагностика, обновления Windows и сохранение конфигураций.
+
+<div align="center">
+  <a href="overview.png"><img src="overview.png" alt="NEX Dashboard — overview" width="100%"></a>
+  <p><sub>Скриншоты предыдущих версий; текущий интерфейс может отличаться.</sub></p>
+</div>
+
+## Всё в одном терминале
+
+| Мониторинг | Персонализация | Встроенные инструменты |
+| :--- | :--- | :--- |
+| CPU, GPU, RAM, сеть и накопители. | 32 варианта оформления, светлый режим и Fastfetch. | Редактор, проводник, диагностика и бенчмарки. |
 
 ## Быстрая установка
 
 Изучите исходник, откройте Windows PowerShell 5.1 и выполните команду. Она скачивает установщик, сверяет его SHA-256 с фиксированным хешем и запрашивает подтверждение перед запуском файла.
 
+<details>
+<summary><strong>Показать команду установки PowerShell</strong></summary>
+
 ```powershell
 & { $ErrorActionPreference='Stop'; $d=Join-Path ([IO.Path]::GetTempPath()) ('NexInstall-'+[guid]::NewGuid().ToString('N')); New-Item -ItemType Directory -Path $d | Out-Null; try { $p=Join-Path $d 'install.ps1'; Invoke-WebRequest -UseBasicParsing -Uri 'https://owonexowo.github.io/NEX-Dashboard/install.ps1' -OutFile $p -TimeoutSec 30; $h=(Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash; if ($h -ne '92dce529c347dfc1937dd68fd5ae7db5d71428c7022cb114e68e9d87f2a9179a') { throw 'Installer SHA-256 mismatch. Installation stopped.' }; Write-Host "SHA-256 verified: $h"; Write-Host "Installer: $p"; if ((Read-Host 'Run verified NEX installer? [y/N]') -match '^(y|yes|j|ja)$') { & $p } else { Write-Host 'Installation cancelled.' } } finally { Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue } }
 ```
+
+</details>
 
 Онлайн-установщик автоматически находит последний стабильный релиз, проверяет SHA-256 архива и извлечённого файла PowerShell, затем запускает оригинальный мастер установки. WinGet и Scoop не требуются.
 
@@ -101,9 +123,7 @@
 </details>
 
 
-## Предпросмотр
-
-![Overview](overview.png)
+## Другие скриншоты
 
 *Скриншоты предыдущих версий; текущий интерфейс может отличаться.*
 
@@ -170,10 +190,6 @@
 ![Built-in color themes](theme-selector.png)
 
 </details>
-
-## О NEX Dashboard
-
-Настраиваемый Dashboard для Windows PowerShell: мониторинг комплектующих и сети, 32 варианта оформления, стили Fastfetch, иконки Nerd Font, игровой режим, управление электропитанием, запуск приложений, проводник, диагностика, обновления Windows и сохранение конфигураций.
 
 ## Предыдущий релиз: что нового в 2.6.2
 

@@ -21,6 +21,32 @@ section.block{padding:72px 0;border-top:1px solid #30253a}.section-head{margin-b
 @media(min-width:851px){.hero-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)}.hero h1{font-size:clamp(2.2rem,3.8vw,3.45rem)}}
 .quick-install{padding:24px;border:1px solid var(--line);border-radius:12px;background:var(--surface);margin-bottom:26px}.quick-install h3{margin-bottom:10px}.quick-install p{font-size:.92rem}.command-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:18px 0 8px;padding:12px;background:var(--bg);border:1px solid var(--line);border-radius:9px}.command-row code{flex:1 1 400px;min-width:0;overflow-wrap:anywhere;user-select:all;color:var(--pink);font-size:.88rem}.command-row button{border:0;cursor:pointer}.text-link{color:var(--pink);text-decoration:underline;text-underline-offset:3px}.manual-heading{margin:0 0 16px}.scan-list{border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden}.scan-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:16px 20px;font-size:.9rem}.scan-row+.scan-row{border-top:1px solid var(--line)}.scan-row:hover{background:#34263f}.scan-row .mono{min-width:0;overflow-wrap:anywhere}.scan-score{white-space:nowrap;color:var(--muted)}.scan-score strong{color:var(--mint)}
 .quick-install>.small{margin-top:10px}.command-details{margin-top:16px}.command-details summary{display:flex;align-items:center;gap:12px;width:fit-content;max-width:100%;padding:11px 16px;border:1px solid var(--line);border-radius:9px;color:var(--pink);background:var(--bg);font-size:.92rem;font-weight:650;cursor:pointer;list-style:none}.command-details summary::-webkit-details-marker{display:none}.command-details summary::after{content:'+';font-size:1.15rem;line-height:1}.command-details[open] summary::after{content:'−'}.command-details summary:focus-visible{outline:2px solid var(--pink);outline-offset:3px}.command-details .command-row{margin-top:12px}.command-details .command-row code{flex-basis:100%}.command-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}.command-actions button{border:0;cursor:pointer}.command-actions #copy-status:empty{display:none}.quick-install>.notice{margin-top:16px}@media(max-width:550px){.quick-install{padding:16px}.command-details summary{width:100%;justify-content:space-between}.command-actions button{width:100%}}
+
+/* NEX visual polish: decorative motion, with no change to screenshot geometry or installer logic. */
+.hero{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 75% 30%,#3b244a 0,transparent 58%)}
+.hero::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,rgba(203,166,247,.035) 1px,transparent 1px),linear-gradient(rgba(203,166,247,.035) 1px,transparent 1px);background-size:38px 38px;mask-image:linear-gradient(90deg,transparent 5%,#000 85%)}
+.hero::after{content:"";position:absolute;inset:-25% -12%;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 78% 45%,rgba(245,194,231,.12),transparent 40%),radial-gradient(ellipse at 42% 5%,rgba(203,166,247,.09),transparent 42%);animation:nex-aurora 4.5s cubic-bezier(.2,.65,.25,1) both}
+@keyframes nex-aurora{from{transform:translate(-3%,4%) scale(.94);opacity:.2}to{transform:translate(0,0) scale(1);opacity:1}}
+@keyframes nex-in{from{opacity:.45;transform:translateY(15px)}to{opacity:1;transform:translateY(0)}}
+@keyframes nex-image-in{from{opacity:.6;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes nex-mark{0%,100%{box-shadow:0 0 0 0 transparent}45%{box-shadow:0 0 22px 2px #cba6f733}}
+.hero-grid>div>.eyebrow,.hero-grid h1,.hero-grid>div>p,.hero-grid .actions{animation:nex-in .65s cubic-bezier(.2,.7,.25,1) both}
+.hero-grid h1{animation-delay:.06s}.hero-grid>div>p{animation-delay:.12s}.hero-grid .actions{animation-delay:.18s}
+.hero-shot{animation:nex-image-in .85s cubic-bezier(.2,.7,.25,1) .12s both;transition:border-color .25s,box-shadow .3s}
+.hero-shot:hover{border-color:var(--pink);box-shadow:0 24px 70px #100b16aa,0 0 35px #cba6f722}
+@supports ((background-clip:text) or (-webkit-background-clip:text)){.hero-grid h1 span:last-child{background:linear-gradient(100deg,#f5c2e7,#cba6f7);background-clip:text;-webkit-background-clip:text;color:transparent}}
+.mark{animation:nex-mark 1.5s ease-out .2s both}
+.navlinks a{position:relative;transition:color .2s}.navlinks a::after{content:"";position:absolute;bottom:-6px;left:0;right:0;height:2px;border-radius:2px;background:var(--pink);transform:scaleX(0);transform-origin:left;transition:transform .25s ease}
+.navlinks a:hover::after,.navlinks a:focus-visible::after{transform:scaleX(1)}
+.btn{transition:background .2s,transform .2s,box-shadow .25s,border-color .2s}
+.btn.primary:hover{box-shadow:0 7px 23px #f5c2e72b}.btn:active{transform:translateY(0) scale(.98)}
+.card,.step,.gallery a,.quick-install{transition:transform .28s cubic-bezier(.2,.65,.25,1),box-shadow .28s,border-color .25s,background .25s}
+.card svg{transition:transform .25s,color .25s}
+.stat{transition:background .25s}.stat:hover{background:#cba6f70a}
+@media(hover:hover) and (pointer:fine){.card:hover,.step:hover,.gallery a:hover{transform:translateY(-4px);border-color:#9c78aa;box-shadow:0 12px 30px #100b1655}.card:hover svg{transform:translateY(-2px);color:var(--lav)}}
+.nex-reveal{animation:nex-in .55s cubic-bezier(.2,.7,.25,1) backwards;animation-delay:var(--nex-delay,0ms)}
+.command-details[open] .command-row,.command-details[open] .command-actions{animation:nex-in .25s ease-out both}
+@media(prefers-reduced-motion:reduce){.hero::after,.hero-grid>div>.eyebrow,.hero-grid h1,.hero-grid>div>p,.hero-grid .actions,.hero-shot,.mark,.nex-reveal,.command-details[open] .command-row,.command-details[open] .command-actions{animation:none!important}.card:hover,.step:hover,.gallery a:hover,.btn:hover,.btn:active,.card:hover svg{transform:none!important}}
 </style>
 </head>
 <body>
@@ -60,4 +86,23 @@ const asset=(newest.release.assets||[]).find(a=>a.name===name);
 const expected="https://github.com/owoNEXowo/NEX-Dashboard/releases/download/"+encodeURIComponent(newest.release.tag_name)+"/"+name;
 if(asset&&asset.browser_download_url===expected)document.querySelectorAll("[data-download]").forEach(a=>a.href=expected);
 }).catch(()=>{});
+
+// Reveal visible sections once; content stays visible if animation or JS is unavailable.
+if ("IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  const targets=document.querySelectorAll(".stats, .section-head, .cards .card, .gallery>a, .steps .step, .scan-list");
+  const observer=new IntersectionObserver(entries=>{
+    entries.forEach(entry=>{
+      if(!entry.isIntersecting)return;
+      entry.target.classList.add("nex-reveal");
+      observer.unobserve(entry.target);
+    });
+  },{threshold:0.06});
+  targets.forEach(el=>{
+    if(el.matches(".card, .gallery>a, .step")){
+      const position=Array.from(el.parentElement.children).indexOf(el);
+      el.style.setProperty("--nex-delay",((position%3)*55)+"ms");
+    }
+    observer.observe(el);
+  });
+}
 </script></body></html>
