@@ -18,15 +18,15 @@
 
 ## Schnellinstallation
 
-Windows PowerShell 5.1 öffnen und folgenden Befehl ausführen:
+Nach Prüfung des Quellcodes Windows PowerShell 5.1 öffnen und folgenden Befehl ausführen. Er lädt den Installer herunter, vergleicht dessen fest hinterlegten SHA-256-Hash und fragt vor der Ausführung nach einer Bestätigung.
 
 ```powershell
-irm https://owonexowo.github.io/NEX-Dashboard/install.ps1 | iex
+& { $ErrorActionPreference='Stop'; $d=Join-Path ([IO.Path]::GetTempPath()) ('NexInstall-'+[guid]::NewGuid().ToString('N')); New-Item -ItemType Directory -Path $d | Out-Null; try { $p=Join-Path $d 'install.ps1'; Invoke-WebRequest -UseBasicParsing -Uri 'https://owonexowo.github.io/NEX-Dashboard/install.ps1' -OutFile $p -TimeoutSec 30; $h=(Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash; if ($h -ne '92dce529c347dfc1937dd68fd5ae7db5d71428c7022cb114e68e9d87f2a9179a') { throw 'Installer SHA-256 mismatch. Installation stopped.' }; Write-Host "SHA-256 verified: $h"; Write-Host "Installer: $p"; if ((Read-Host 'Run verified NEX installer? [y/N]') -match '^(y|yes|j|ja)$') { & $p } else { Write-Host 'Installation cancelled.' } } finally { Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue } }
 ```
 
 Der Online-Installer ermittelt die neueste stabile Version, prüft die SHA-256-Prüfsummen des ZIP-Archivs und der entpackten PowerShell-Datei und startet anschließend den ursprünglichen Setup-Assistenten. WinGet und Scoop sind nicht erforderlich.
 
-Vor der Ausführung heruntergeladenen Codes den [Quellcode des Online-Installers](install.ps1) prüfen. Alternativ das EasyInstall-ZIP unter [Releases](https://github.com/owoNEXowo/NEX-Dashboard/releases) herunterladen, entpacken und `Install.cmd` starten.
+Vor der Ausführung den [Quellcode des exakt geprüften Installers](https://github.com/owoNEXowo/NEX-Dashboard/blob/211f61111d0ebd71c014f89d5752fe4bb875613e/install.ps1) prüfen. Der Befehl respektiert die PowerShell-Ausführungsrichtlinie und umgeht keinen Browserschutz. Falls Browser oder PowerShell den Befehl blockieren, die manuelle ZIP-Installation verwenden und den Schutz nicht deaktivieren. Alternativ das EasyInstall-ZIP unter [Releases](https://github.com/owoNEXowo/NEX-Dashboard/releases) herunterladen, entpacken und `Install.cmd` starten.
 
 ## Sicherheit & Transparenz
 
@@ -38,7 +38,7 @@ VirusTotal-Berichte für Version v2.7.2 und den Online-Installer, geprüft am 29
 | NexDashboard-2.7.2-Public.ps1 | [0/61](https://www.virustotal.com/gui/file/4f99ff473c986875ced40f58f1bf9aba74d7e83c1d28adc67d187deab9e5d047) |
 | install.ps1 | [0/62](https://www.virustotal.com/gui/file/92dce529c347dfc1937dd68fd5ae7db5d71428c7022cb114e68e9d87f2a9179a) |
 
-Diese Berichte gelten nur für die konkret geprüften Dateien, identifiziert durch SHA-256. Keine Erkennungen sind keine Sicherheitsgarantie. Ergebnisse können sich ändern; neue Versionen benötigen eigene Prüfungen. Heruntergeladene Dateien mit den [Release-Prüfsummen](https://github.com/owoNEXowo/NEX-Dashboard/releases/tag/v2.7.2) oder dem Hash im jeweiligen Bericht vergleichen. Der Online-Installer ist quelloffen, seine Authentizität wird jedoch durch den Einzeilenbefehl nicht unabhängig geprüft.
+Diese Berichte gelten nur für die konkret geprüften Dateien, identifiziert durch SHA-256. Keine Erkennungen sind keine Sicherheitsgarantie. Ergebnisse können sich ändern; neue Versionen benötigen eigene Prüfungen. Heruntergeladene Dateien mit den [Release-Prüfsummen](https://github.com/owoNEXowo/NEX-Dashboard/releases/tag/v2.7.2) oder dem Hash im jeweiligen Bericht vergleichen. Der Einzeilenbefehl vergleicht den Installer mit dem veröffentlichten Hash der geprüften Datei und fragt vor der Ausführung nach Zustimmung. Das ist eine Integritätsprüfung, keine unabhängige digitale Signatur. Bei Änderungen am Online-Installer müssen der fest hinterlegte Hash und der Bericht aktualisiert werden; andernfalls stoppt die Installation.
 
 ## Neuerungen in 2.7.2
 

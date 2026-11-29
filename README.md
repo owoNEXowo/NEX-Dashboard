@@ -18,15 +18,15 @@
 
 ## Quick installation
 
-Open Windows PowerShell 5.1 and run:
+Open Windows PowerShell 5.1 and run the following command after reviewing the source. It downloads the installer, checks its pinned SHA-256 and asks for confirmation before running the file.
 
 ```powershell
-irm https://owonexowo.github.io/NEX-Dashboard/install.ps1 | iex
+& { $ErrorActionPreference='Stop'; $d=Join-Path ([IO.Path]::GetTempPath()) ('NexInstall-'+[guid]::NewGuid().ToString('N')); New-Item -ItemType Directory -Path $d | Out-Null; try { $p=Join-Path $d 'install.ps1'; Invoke-WebRequest -UseBasicParsing -Uri 'https://owonexowo.github.io/NEX-Dashboard/install.ps1' -OutFile $p -TimeoutSec 30; $h=(Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash; if ($h -ne '92dce529c347dfc1937dd68fd5ae7db5d71428c7022cb114e68e9d87f2a9179a') { throw 'Installer SHA-256 mismatch. Installation stopped.' }; Write-Host "SHA-256 verified: $h"; Write-Host "Installer: $p"; if ((Read-Host 'Run verified NEX installer? [y/N]') -match '^(y|yes|j|ja)$') { & $p } else { Write-Host 'Installation cancelled.' } } finally { Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue } }
 ```
 
 The online installer finds the latest stable release, checks the SHA-256 digests of the ZIP and extracted PowerShell file, then opens the original setup wizard. No WinGet or Scoop is required.
 
-Review the [online installer source](install.ps1) before running downloaded code. Prefer a manual installation? Download the EasyInstall ZIP from [Releases](https://github.com/owoNEXowo/NEX-Dashboard/releases), extract it and run `Install.cmd`.
+Review the [exact scanned installer source](https://github.com/owoNEXowo/NEX-Dashboard/blob/211f61111d0ebd71c014f89d5752fe4bb875613e/install.ps1) before running downloaded code. The command uses normal PowerShell execution policy and does not bypass browser protections. If your browser or PowerShell blocks the command, use the manual ZIP installation below; do not disable protection. Prefer a manual installation? Download the EasyInstall ZIP from [Releases](https://github.com/owoNEXowo/NEX-Dashboard/releases), extract it and run `Install.cmd`.
 
 ## Security & transparency
 
@@ -38,7 +38,7 @@ VirusTotal reports for the v2.7.2 release and the online installer scanned on 29
 | NexDashboard-2.7.2-Public.ps1 | [0/61](https://www.virustotal.com/gui/file/4f99ff473c986875ced40f58f1bf9aba74d7e83c1d28adc67d187deab9e5d047) |
 | install.ps1 | [0/62](https://www.virustotal.com/gui/file/92dce529c347dfc1937dd68fd5ae7db5d71428c7022cb114e68e9d87f2a9179a) |
 
-These reports apply only to the exact scanned files, identified by SHA-256. Zero detections do not guarantee safety. Results can change over time; newer builds require their own checks. Compare downloaded files with the [release checksums](https://github.com/owoNEXowo/NEX-Dashboard/releases/tag/v2.7.2) or the hash in the linked report. The online installer is open source; its own integrity is not independently authenticated by the one-line command.
+These reports apply only to the exact scanned files, identified by SHA-256. Zero detections do not guarantee safety. Results can change over time; newer builds require their own checks. Compare downloaded files with the [release checksums](https://github.com/owoNEXowo/NEX-Dashboard/releases/tag/v2.7.2) or the hash in the linked report. The one-line command checks the installer against the published hash of the scanned copy before asking for permission to execute it. This is an integrity check, not an independent digital signature. If the bootstrap installer changes, the pinned hash and report must be updated; otherwise installation stops.
 
 ## What's new in 2.7.2
 

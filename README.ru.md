@@ -18,15 +18,15 @@
 
 ## Быстрая установка
 
-Откройте Windows PowerShell 5.1 и выполните:
+Изучите исходник, откройте Windows PowerShell 5.1 и выполните команду. Она скачивает установщик, сверяет его SHA-256 с фиксированным хешем и запрашивает подтверждение перед запуском файла.
 
 ```powershell
-irm https://owonexowo.github.io/NEX-Dashboard/install.ps1 | iex
+& { $ErrorActionPreference='Stop'; $d=Join-Path ([IO.Path]::GetTempPath()) ('NexInstall-'+[guid]::NewGuid().ToString('N')); New-Item -ItemType Directory -Path $d | Out-Null; try { $p=Join-Path $d 'install.ps1'; Invoke-WebRequest -UseBasicParsing -Uri 'https://owonexowo.github.io/NEX-Dashboard/install.ps1' -OutFile $p -TimeoutSec 30; $h=(Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash; if ($h -ne '92dce529c347dfc1937dd68fd5ae7db5d71428c7022cb114e68e9d87f2a9179a') { throw 'Installer SHA-256 mismatch. Installation stopped.' }; Write-Host "SHA-256 verified: $h"; Write-Host "Installer: $p"; if ((Read-Host 'Run verified NEX installer? [y/N]') -match '^(y|yes|j|ja)$') { & $p } else { Write-Host 'Installation cancelled.' } } finally { Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue } }
 ```
 
 Онлайн-установщик автоматически находит последний стабильный релиз, проверяет SHA-256 архива и извлечённого файла PowerShell, затем запускает оригинальный мастер установки. WinGet и Scoop не требуются.
 
-Перед запуском загружаемого кода изучите [исходник онлайн-установщика](install.ps1). Предпочитаете ручную установку? Скачайте архив EasyInstall из [Releases](https://github.com/owoNEXowo/NEX-Dashboard/releases), распакуйте его и запустите `Install.cmd`.
+Перед запуском изучите [исходник именно проверенного установщика](https://github.com/owoNEXowo/NEX-Dashboard/blob/211f61111d0ebd71c014f89d5752fe4bb875613e/install.ps1). Команда соблюдает действующую политику выполнения PowerShell и не обходит защиту браузера. Если браузер или PowerShell блокирует команду, воспользуйтесь ручной установкой из ZIP, не отключая защиту. Предпочитаете ручную установку? Скачайте архив EasyInstall из [Releases](https://github.com/owoNEXowo/NEX-Dashboard/releases), распакуйте его и запустите `Install.cmd`.
 
 ## Безопасность и прозрачность
 
@@ -38,7 +38,7 @@ irm https://owonexowo.github.io/NEX-Dashboard/install.ps1 | iex
 | NexDashboard-2.7.2-Public.ps1 | [0/61](https://www.virustotal.com/gui/file/4f99ff473c986875ced40f58f1bf9aba74d7e83c1d28adc67d187deab9e5d047) |
 | install.ps1 | [0/62](https://www.virustotal.com/gui/file/92dce529c347dfc1937dd68fd5ae7db5d71428c7022cb114e68e9d87f2a9179a) |
 
-Отчёты относятся только к конкретным проверенным файлам, определяемым по SHA-256. Ноль обнаружений не гарантирует безопасность. Результаты могут меняться; новые сборки требуют отдельных проверок. Сравните скачанные файлы с [контрольными суммами релиза](https://github.com/owoNEXowo/NEX-Dashboard/releases/tag/v2.7.2) или хешем в соответствующем отчёте. Исходник онлайн-установщика открыт, но сама команда установки не выполняет независимую проверку его подлинности.
+Отчёты относятся только к конкретным проверенным файлам, определяемым по SHA-256. Ноль обнаружений не гарантирует безопасность. Результаты могут меняться; новые сборки требуют отдельных проверок. Сравните скачанные файлы с [контрольными суммами релиза](https://github.com/owoNEXowo/NEX-Dashboard/releases/tag/v2.7.2) или хешем в соответствующем отчёте. Команда сверяет установщик с опубликованным хешем проверенного файла и запрашивает разрешение на запуск. Это проверка целостности, а не независимая цифровая подпись. При изменении онлайн-установщика нужно обновить фиксированный хеш и отчёт; иначе установка остановится.
 
 ## Что нового в 2.7.2
 
