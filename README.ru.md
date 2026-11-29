@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/assets/nex-logo.webp" alt="NEX Dashboard" width="100">
+<a href="https://owonexowo.github.io/NEX-Dashboard/?lang=ru"><img src="docs/assets/nex-readme-header.svg" alt="NEX Dashboard logo with pink and violet waves" width="100%"></a>
 
 # NEX Dashboard
 
@@ -8,6 +8,8 @@
 
 ![Version](https://img.shields.io/github/v/release/owoNEXowo/NEX-Dashboard?sort=semver&label=Version&color=F5BDE6&style=flat-square)
 ![Windows](https://img.shields.io/badge/Windows-11-89B4FA?style=flat-square)
+![PowerShell](https://img.shields.io/badge/PowerShell-5.1-CBA6F7?style=flat-square)
+![License: MIT](https://img.shields.io/badge/License-MIT-A6E3A1?style=flat-square)
 ![Downloads](https://img.shields.io/github/downloads/owoNEXowo/NEX-Dashboard/total?label=Downloads&color=94E2D5&style=flat-square)
 
 **[Сайт](https://owonexowo.github.io/NEX-Dashboard/?lang=ru) · [Скачать](https://github.com/owoNEXowo/NEX-Dashboard/releases)**
@@ -54,6 +56,25 @@ WinGet и Scoop не требуются. Если браузер или PowerShe
 
 [Подробные возможности и история версий](docs/overview-history.ru.md)
 
+### Скриншоты и возможности
+
+<table>
+<tr>
+<td width="50%" valign="top"><a href="system-monitor.png"><img src="system-monitor.png" alt="Мониторинг" width="100%"></a><br><strong>Мониторинг</strong><br>CPU, GPU, RAM, сеть и накопители.</td>
+<td width="50%" valign="top"><a href="theme-selector.png"><img src="theme-selector.png" alt="Персонализация" width="100%"></a><br><strong>Персонализация</strong><br>32 варианта оформления, светлый режим и Fastfetch.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="editor-completion.png"><img src="editor-completion.png" alt="Редактор терминала" width="100%"></a><br><strong>Редактор терминала</strong><br>Вкладки, подсветка синтаксиса и локальное автодополнение.</td>
+<td width="50%" valign="top"><a href="benchmark-center.png"><img src="benchmark-center.png" alt="Бенчмарки" width="100%"></a><br><strong>Бенчмарки</strong><br>Ограниченные по времени тесты CPU, RAM и GPU.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="large-files.png"><img src="large-files.png" alt="Работа с файлами" width="100%"></a><br><strong>Работа с файлами</strong><br>Проводник и поиск крупных файлов.</td>
+<td width="50%" valign="top"><a href="update-center.png"><img src="update-center.png" alt="Центр обновлений" width="100%"></a><br><strong>Центр обновлений</strong><br>Совместимые релизы и проверка SHA-256.</td>
+</tr>
+</table>
+
+*Скриншоты предыдущих версий; текущий интерфейс может отличаться.*
+
 ## Безопасность
 
 Результаты VirusTotal для v2.7.2 и онлайн-установщика от 29 ноября 2026 года:
@@ -65,6 +86,159 @@ WinGet и Scoop не требуются. Если браузер или PowerShe
 | Онлайн-установщик | [0/62](https://www.virustotal.com/gui/file/92dce529c347dfc1937dd68fd5ae7db5d71428c7022cb114e68e9d87f2a9179a) |
 
 Отчёты относятся только к конкретным проверенным файлам. Ноль обнаружений не гарантирует безопасность. Сверяйте SHA-256 с отчётами или [контрольными суммами релиза](https://github.com/owoNEXowo/NEX-Dashboard/releases/tag/v2.7.2). Команда проверяет целостность, а не независимую цифровую подпись. При изменении установщика необходимо обновить фиксированный хеш и отчёт, иначе установка остановится.
+
+## Что нового в 2.7.2
+
+Откройте **F1 → Поддержка и отзывы** или найдите этот пункт через Ctrl+K. Он также доступен в центре обновлений NEX. GitHub открывается в браузере; данные автоматически не отправляются.
+
+[Сообщить об ошибке](https://github.com/owoNEXowo/NEX-Dashboard/issues/new?template=bug_report.md) · [Предложить функцию](https://github.com/owoNEXowo/NEX-Dashboard/issues/new?template=feature_request.md) · [Оставить отзыв](https://github.com/owoNEXowo/NEX-Dashboard/issues/new?template=feedback.md)
+
+[2.7.2](docs/release-notes/2.7.2.md)
+
+## Что нового в 2.7.1
+
+- Центр обновлений показывает размер установщика, прогресс загрузки и статус проверки SHA-256.
+
+[2.7.1](docs/release-notes/2.7.1.md)
+
+## Что нового в 2.7.0
+
+- **Встроенный редактор:** Вкладки, подсветка синтаксиса, поиск с переходом между совпадениями, выделение мышью, буфер обмена, отмена и повтор, автоскобки, отступы, локальное автодополнение, подсветка парных скобок и масштаб со сбросом.
+- **Проводник:** Кликабельные сегменты пути, сохранение расширения при переименовании с предпросмотром, опциональная регистрация в «Открыть с помощью» и иконка NEX.
+- **Бенчмарки и накопители:** Ограниченные по времени тесты CPU, RAM и GPU, выбор объёма памяти, отчёты и поиск крупных файлов и папок без изменения данных.
+- **Персонализация и мониторинг:** Светлый режим на основе темы, избранное (F6), адаптивное меню, компактный режим, блоки главной страницы, перетаскивание карточек, плавные индикаторы и новые виджеты.
+- **Диагностика и обновления:** Полная диагностика ПК без автоматического ремонта, сброс с резервной копией, переключение прав F8 через замену окна Terminal, фоновая проверка релизов и анимированные индикаторы.
+
+Бенчмарки не заменяют полноценную проверку стабильности. Доступность датчиков и безопасный объём памяти зависят от железа и драйверов. Автодополнение основано на словарях, это не полноценный языковой сервер. Масштаб и переключение прав зависят от Windows Terminal; F8 использует UAC и заменяет сеанс, поэтому сначала сохраните работу.
+
+[2.7.0 release notes](docs/release-notes/2.7.0.md) · [Website](https://owonexowo.github.io/NEX-Dashboard/)
+
+
+## Предпросмотр 2.7.0
+
+Скриншоты финальной тестовой сборки FIX14; публичная версия имеет тот же интерфейс без маркировки TEST.
+
+| Бенчмарки | Розовая светлая тема |
+| :---: | :---: |
+| ![Бенчмарки](benchmark-center.png) | ![Розовая светлая тема](theme-light-pink.png) |
+
+<details>
+<summary>Предпросмотр 2.7.0 — Открытие файла во вкладке</summary>
+
+### Крупные файлы и папки
+
+![Крупные файлы и папки](large-files.png)
+
+### Предпросмотр имени
+
+![Предпросмотр имени](rename-preview.png)
+
+### Автодополнение кода
+
+![Автодополнение кода](editor-completion.png)
+
+### Открытие файла во вкладке
+
+![Открытие файла во вкладке](editor-open-tab.png)
+
+### Светлая Midnight Aurora
+
+![Светлая Midnight Aurora](theme-light-aurora.png)
+
+</details>
+
+
+## Другие скриншоты
+
+*Скриншоты предыдущих версий; текущий интерфейс может отличаться.*
+
+<details>
+<summary>Dashboard 2.6.0</summary>
+
+### Монитор системы
+![Монитор системы](system-monitor.png)
+
+### Персонализация
+![Персонализация](personalization.png)
+
+### Центр обновлений
+![Центр обновлений](update-center.png)
+
+</details>
+
+<details>
+<summary>Другие функции — скриншоты версии 2.4.9</summary>
+
+### О системе
+![System Info](system-info.png)
+
+### Сеть
+![Network](network.png)
+
+### Проводник
+![File Explorer](file-explorer.png)
+
+### Состояние системы
+![System Health](system-health.png)
+
+</details>
+
+
+<details>
+<summary>Стили Fastfetch</summary>
+
+### Карточки
+
+![Fastfetch Cards](fastfetch-cards.png)
+
+### Обзор системы
+
+![Fastfetch System Overview](fastfetch-classic.png)
+
+### Выбор пресета
+
+![Fetch preset selector](fetch-presets.png)
+
+</details>
+
+<details>
+<summary>Цветовые темы</summary>
+
+### Mint и Glacier (2.4.9)
+
+| Mint | Glacier |
+| :---: | :---: |
+| ![Mint theme](theme-mint.png) | ![Glacier theme](theme-glacier.png) |
+
+### Выбор темы
+
+![Built-in color themes](theme-selector.png)
+
+</details>
+
+## Предыдущий релиз: что нового в 2.6.2
+
+- Упорядоченное боковое меню с отключаемыми разделителями и группы персонализации.
+- Адаптивные подписи и улучшенное изменение размеров стартовых карточек в поддерживаемых терминалах.
+- Мониторинг CPU, RAM и GPU по процессам и кнопка открытия монитора ресурсов Windows.
+- Автоматическое определение локального сетевого адаптера и сохранение согласия Ookla при обновлении Dashboard.
+- Раздельные индикаторы перезапуска Windows Update и системного обслуживания.
+- Автоматические тесты синтаксиса, ширины карточек и сохранения согласия в PowerShell 5.1 и 7.
+
+Перерисовка стартовых карточек зависит от терминала и версии PSReadLine; длинные и многострочные команды не перерисовываются. Скорость диска и сети по процессам не предусмотрена.
+
+## Новые возможности 2.6.0
+
+- **Дизайнер Dashboard:** меняйте порядок карточек монитора, скрывайте ненужные, выбирайте одну или две колонки и просматривайте результат.
+- **Автозагрузка:** просмотр программ автозагрузки и их команд, переход к настройкам Windows.
+- **Глобальный поиск:** нажмите `Ctrl+K`, чтобы найти разделы и основные действия.
+- **Менеджер плагинов:** встроенные виджеты батареи, времени сеанса и быстрых ярлыков. Внешние скрипты не запускаются.
+- **Студия анимаций:** пять вариантов загрузки, настройка скорости и предпросмотр.
+- **Контекстная помощь:** пояснения в окнах выбора настроек, справка по `F1` и точечные разделители между названиями и значениями.
+
+**Обновления:** начиная с версии 2.5.0 используйте центр обновлений для проверки и установки совместимых опубликованных релизов. Установка из локального `.ps1` также поддерживается.
+
+Публичный релиз: совместимость зависит от ПК и терминала. Запускайте установщики только из доверенных источников.
 
 ## Помощь и обратная связь
 
