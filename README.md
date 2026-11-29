@@ -14,10 +14,11 @@
 
 **English** · [Русский](README.ru.md) · [Deutsch](README.de.md)
 
-
 <p><a href="https://owonexowo.github.io/NEX-Dashboard/?lang=en">Website</a> &nbsp;·&nbsp; <a href="https://github.com/owoNEXowo/NEX-Dashboard/releases">Releases</a> &nbsp;·&nbsp; <a href="https://owonexowo.github.io/NEX-Dashboard/?lang=en#gallery">Gallery</a></p>
 
 </div>
+
+## About NEX Dashboard
 
 A customizable Windows PowerShell dashboard with live hardware and network monitoring, 32 color options, custom Fastfetch layouts, Nerd Font icons, gaming and power management, an app launcher, file explorer, system diagnostics, Windows updates and configuration backup.
 
@@ -189,10 +190,6 @@ Screenshots from the final FIX14 test build; the public version has the same int
 ![Built-in color themes](theme-selector.png)
 
 </details>
-
-## About NEX Dashboard
-
-A customizable Windows PowerShell dashboard with live hardware and network monitoring, 32 color options, custom Fastfetch layouts, Nerd Font icons, gaming and power management, an app launcher, file explorer, system diagnostics, Windows updates and configuration backup.
 
 ## Previous release: what's new in 2.6.2
 
