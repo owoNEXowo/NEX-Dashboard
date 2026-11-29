@@ -1,6 +1,6 @@
 <div align="center">
 
-# NEX Dashboard
+<a href="https://owonexowo.github.io/NEX-Dashboard/?lang=en"><img src="docs/assets/nex-banner.svg" alt="NEX Dashboard" width="100%"></a>
 
 **Your terminal. Your style. Your control.**
 
@@ -14,15 +14,36 @@
 
 **English** · [Русский](README.ru.md) · [Deutsch](README.de.md)
 
+
+<p><a href="https://owonexowo.github.io/NEX-Dashboard/?lang=en">Website</a> &nbsp;·&nbsp; <a href="https://github.com/owoNEXowo/NEX-Dashboard/releases">Releases</a> &nbsp;·&nbsp; <a href="https://owonexowo.github.io/NEX-Dashboard/?lang=en#gallery">Gallery</a></p>
+
 </div>
+
+A customizable Windows PowerShell dashboard with live hardware and network monitoring, 32 color options, custom Fastfetch layouts, Nerd Font icons, gaming and power management, an app launcher, file explorer, system diagnostics, Windows updates and configuration backup.
+
+<div align="center">
+  <a href="overview.png"><img src="overview.png" alt="NEX Dashboard — overview" width="100%"></a>
+  <p><sub>Earlier-version screenshots; current appearance may differ.</sub></p>
+</div>
+
+## Everything in your terminal
+
+| Live monitoring | Personalization | Built-in tools |
+| :--- | :--- | :--- |
+| CPU, GPU, RAM, network and storage. | 32 color options, light mode and Fastfetch layouts. | Editor, file explorer, diagnostics and benchmarks. |
 
 ## Quick installation
 
 Open Windows PowerShell 5.1 and run the following command after reviewing the source. It downloads the installer, checks its pinned SHA-256 and asks for confirmation before running the file.
 
+<details>
+<summary><strong>Show the PowerShell installation command</strong></summary>
+
 ```powershell
 & { $ErrorActionPreference='Stop'; $d=Join-Path ([IO.Path]::GetTempPath()) ('NexInstall-'+[guid]::NewGuid().ToString('N')); New-Item -ItemType Directory -Path $d | Out-Null; try { $p=Join-Path $d 'install.ps1'; Invoke-WebRequest -UseBasicParsing -Uri 'https://owonexowo.github.io/NEX-Dashboard/install.ps1' -OutFile $p -TimeoutSec 30; $h=(Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash; if ($h -ne '92dce529c347dfc1937dd68fd5ae7db5d71428c7022cb114e68e9d87f2a9179a') { throw 'Installer SHA-256 mismatch. Installation stopped.' }; Write-Host "SHA-256 verified: $h"; Write-Host "Installer: $p"; if ((Read-Host 'Run verified NEX installer? [y/N]') -match '^(y|yes|j|ja)$') { & $p } else { Write-Host 'Installation cancelled.' } } finally { Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue } }
 ```
+
+</details>
 
 The online installer finds the latest stable release, checks the SHA-256 digests of the ZIP and extracted PowerShell file, then opens the original setup wizard. No WinGet or Scoop is required.
 
@@ -101,9 +122,7 @@ Screenshots from the final FIX14 test build; the public version has the same int
 </details>
 
 
-## Preview
-
-![Overview](overview.png)
+## More screenshots
 
 *Earlier-version screenshots; current appearance may differ.*
 
