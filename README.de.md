@@ -1,6 +1,8 @@
 <div align="center">
 
-<a href="https://owonexowo.github.io/NEX-Dashboard/?lang=de"><img src="docs/assets/nex-banner.svg" alt="NEX Dashboard" width="100%"></a>
+<a href="https://owonexowo.github.io/NEX-Dashboard/?lang=de"><img src="docs/assets/nex-logo.webp" alt="NEX Dashboard logo" width="100" height="83"></a>
+
+# NEX Dashboard
 
 **Dein Terminal. Dein Stil. Deine Kontrolle.**
 
@@ -10,11 +12,11 @@
 ![License: MIT](https://img.shields.io/badge/License-MIT-A6E3A1?style=for-the-badge)
 ![Downloads](https://img.shields.io/github/downloads/owoNEXowo/NEX-Dashboard/total?style=for-the-badge&color=94E2D5&label=Downloads)
 
-[![Download](https://img.shields.io/badge/Download-Releases-A6E3A1?style=for-the-badge)](https://github.com/owoNEXowo/NEX-Dashboard/releases)
+[![Website entdecken](https://img.shields.io/badge/NEX_Dashboard-Website-F5C2E7?style=for-the-badge)](https://owonexowo.github.io/NEX-Dashboard/?lang=de) [![ZIP herunterladen](https://img.shields.io/badge/Download-Releases-A6E3A1?style=for-the-badge)](https://github.com/owoNEXowo/NEX-Dashboard/releases)
 
 [English](README.md) · [Русский](README.ru.md) · **Deutsch**
 
-<p><a href="https://owonexowo.github.io/NEX-Dashboard/?lang=de">Website</a> &nbsp;·&nbsp; <a href="https://github.com/owoNEXowo/NEX-Dashboard/releases">Releases</a> &nbsp;·&nbsp; <a href="https://owonexowo.github.io/NEX-Dashboard/?lang=de#gallery">Galerie</a></p>
+<p><a href="https://owonexowo.github.io/NEX-Dashboard/?lang=de"><strong>Website entdecken</strong></a> &nbsp;·&nbsp; <a href="https://owonexowo.github.io/NEX-Dashboard/?lang=de#install">Installation</a> &nbsp;·&nbsp; <a href="https://owonexowo.github.io/NEX-Dashboard/?lang=de#gallery">Galerie</a> &nbsp;·&nbsp; <a href="https://owonexowo.github.io/NEX-Dashboard/?lang=de#security">Sicherheit</a></p>
 
 </div>
 
@@ -29,9 +31,22 @@ Ein anpassbares Dashboard für Windows PowerShell mit Hardware- und Netzwerkübe
 
 ## Alles in einem Terminal
 
-| Live-Monitoring | Personalisierung | Integrierte Werkzeuge |
-| :--- | :--- | :--- |
-| CPU, GPU, RAM, Netzwerk und Laufwerke. | 32 Farboptionen, Hellmodus und Fastfetch. | Editor, Dateimanager, Diagnose und Benchmarks. |
+<table>
+<tr>
+<td width="50%" valign="top"><a href="system-monitor.png"><img src="system-monitor.png" alt="Live-Monitoring" width="100%"></a><br><strong>Live-Monitoring</strong><br>CPU, GPU, RAM, Netzwerk und Laufwerke.</td>
+<td width="50%" valign="top"><a href="theme-selector.png"><img src="theme-selector.png" alt="Personalisierung" width="100%"></a><br><strong>Personalisierung</strong><br>32 Farboptionen, Hellmodus und Fastfetch.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="editor-completion.png"><img src="editor-completion.png" alt="Terminal-Editor" width="100%"></a><br><strong>Terminal-Editor</strong><br>Tabs, Syntaxfarben und lokale Vervollständigung.</td>
+<td width="50%" valign="top"><a href="benchmark-center.png"><img src="benchmark-center.png" alt="Benchmark-Center" width="100%"></a><br><strong>Benchmark-Center</strong><br>Zeitbegrenzte CPU-, RAM- und GPU-Tests.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="large-files.png"><img src="large-files.png" alt="Dateiwerkzeuge" width="100%"></a><br><strong>Dateiwerkzeuge</strong><br>Dateimanager und Suche nach großen Dateien.</td>
+<td width="50%" valign="top"><a href="update-center.png"><img src="update-center.png" alt="Update-Center" width="100%"></a><br><strong>Update-Center</strong><br>Kompatible Releases und SHA-256-Prüfung.</td>
+</tr>
+</table>
+
+*Screenshots älterer Versionen; die aktuelle Oberfläche kann abweichen.*
 
 ## Schnellinstallation
 
@@ -56,9 +71,9 @@ VirusTotal-Berichte für Version v2.7.2 und den Online-Installer, geprüft am 29
 
 | Datei | Prüfergebnis |
 | --- | ---: |
-| NexDashboard-2.7.2-EasyInstall.zip | [0/63](https://www.virustotal.com/gui/file/1efcf4fb79738fb5d65af35816bec1efefa8875de750238f2824a3fbe4b17e3f) |
-| NexDashboard-2.7.2-Public.ps1 | [0/61](https://www.virustotal.com/gui/file/4f99ff473c986875ced40f58f1bf9aba74d7e83c1d28adc67d187deab9e5d047) |
-| install.ps1 | [0/62](https://www.virustotal.com/gui/file/92dce529c347dfc1937dd68fd5ae7db5d71428c7022cb114e68e9d87f2a9179a) |
+| `NexDashboard-2.7.2-EasyInstall.zip` | [![VirusTotal 0/63](https://img.shields.io/badge/VirusTotal-0%2F63-A6E3A1?style=flat-square)](https://www.virustotal.com/gui/file/1efcf4fb79738fb5d65af35816bec1efefa8875de750238f2824a3fbe4b17e3f) |
+| `NexDashboard-2.7.2-Public.ps1` | [![VirusTotal 0/61](https://img.shields.io/badge/VirusTotal-0%2F61-A6E3A1?style=flat-square)](https://www.virustotal.com/gui/file/4f99ff473c986875ced40f58f1bf9aba74d7e83c1d28adc67d187deab9e5d047) |
+| `install.ps1` | [![VirusTotal 0/62](https://img.shields.io/badge/VirusTotal-0%2F62-A6E3A1?style=flat-square)](https://www.virustotal.com/gui/file/92dce529c347dfc1937dd68fd5ae7db5d71428c7022cb114e68e9d87f2a9179a) |
 
 Diese Berichte gelten nur für die konkret geprüften Dateien, identifiziert durch SHA-256. Keine Erkennungen sind keine Sicherheitsgarantie. Ergebnisse können sich ändern; neue Versionen benötigen eigene Prüfungen. Heruntergeladene Dateien mit den [Release-Prüfsummen](https://github.com/owoNEXowo/NEX-Dashboard/releases/tag/v2.7.2) oder dem Hash im jeweiligen Bericht vergleichen. Der Einzeilenbefehl vergleicht den Installer mit dem veröffentlichten Hash der geprüften Datei und fragt vor der Ausführung nach Zustimmung. Das ist eine Integritätsprüfung, keine unabhängige digitale Signatur. Bei Änderungen am Online-Installer müssen der fest hinterlegte Hash und der Bericht aktualisiert werden; andernfalls stoppt die Installation.
 

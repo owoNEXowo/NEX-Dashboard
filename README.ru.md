@@ -1,6 +1,8 @@
 <div align="center">
 
-<a href="https://owonexowo.github.io/NEX-Dashboard/?lang=ru"><img src="docs/assets/nex-banner.svg" alt="NEX Dashboard" width="100%"></a>
+<a href="https://owonexowo.github.io/NEX-Dashboard/?lang=ru"><img src="docs/assets/nex-logo.webp" alt="NEX Dashboard logo" width="100" height="83"></a>
+
+# NEX Dashboard
 
 **Твой терминал. Твой стиль. Твой контроль.**
 
@@ -10,11 +12,11 @@
 ![License: MIT](https://img.shields.io/badge/License-MIT-A6E3A1?style=for-the-badge)
 ![Downloads](https://img.shields.io/github/downloads/owoNEXowo/NEX-Dashboard/total?style=for-the-badge&color=94E2D5&label=Downloads)
 
-[![Download](https://img.shields.io/badge/Download-Releases-A6E3A1?style=for-the-badge)](https://github.com/owoNEXowo/NEX-Dashboard/releases)
+[![Открыть сайт](https://img.shields.io/badge/NEX_Dashboard-Website-F5C2E7?style=for-the-badge)](https://owonexowo.github.io/NEX-Dashboard/?lang=ru) [![Скачать ZIP](https://img.shields.io/badge/Download-Releases-A6E3A1?style=for-the-badge)](https://github.com/owoNEXowo/NEX-Dashboard/releases)
 
 [English](README.md) · **Русский** · [Deutsch](README.de.md)
 
-<p><a href="https://owonexowo.github.io/NEX-Dashboard/?lang=ru">Сайт</a> &nbsp;·&nbsp; <a href="https://github.com/owoNEXowo/NEX-Dashboard/releases">Релизы</a> &nbsp;·&nbsp; <a href="https://owonexowo.github.io/NEX-Dashboard/?lang=ru#gallery">Галерея</a></p>
+<p><a href="https://owonexowo.github.io/NEX-Dashboard/?lang=ru"><strong>Открыть сайт</strong></a> &nbsp;·&nbsp; <a href="https://owonexowo.github.io/NEX-Dashboard/?lang=ru#install">Установка</a> &nbsp;·&nbsp; <a href="https://owonexowo.github.io/NEX-Dashboard/?lang=ru#gallery">Галерея</a> &nbsp;·&nbsp; <a href="https://owonexowo.github.io/NEX-Dashboard/?lang=ru#security">Безопасность</a></p>
 
 </div>
 
@@ -29,9 +31,22 @@
 
 ## Всё в одном терминале
 
-| Мониторинг | Персонализация | Встроенные инструменты |
-| :--- | :--- | :--- |
-| CPU, GPU, RAM, сеть и накопители. | 32 варианта оформления, светлый режим и Fastfetch. | Редактор, проводник, диагностика и бенчмарки. |
+<table>
+<tr>
+<td width="50%" valign="top"><a href="system-monitor.png"><img src="system-monitor.png" alt="Мониторинг" width="100%"></a><br><strong>Мониторинг</strong><br>CPU, GPU, RAM, сеть и накопители.</td>
+<td width="50%" valign="top"><a href="theme-selector.png"><img src="theme-selector.png" alt="Персонализация" width="100%"></a><br><strong>Персонализация</strong><br>32 варианта оформления, светлый режим и Fastfetch.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="editor-completion.png"><img src="editor-completion.png" alt="Редактор терминала" width="100%"></a><br><strong>Редактор терминала</strong><br>Вкладки, подсветка синтаксиса и локальное автодополнение.</td>
+<td width="50%" valign="top"><a href="benchmark-center.png"><img src="benchmark-center.png" alt="Бенчмарки" width="100%"></a><br><strong>Бенчмарки</strong><br>Ограниченные по времени тесты CPU, RAM и GPU.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="large-files.png"><img src="large-files.png" alt="Работа с файлами" width="100%"></a><br><strong>Работа с файлами</strong><br>Проводник и поиск крупных файлов.</td>
+<td width="50%" valign="top"><a href="update-center.png"><img src="update-center.png" alt="Центр обновлений" width="100%"></a><br><strong>Центр обновлений</strong><br>Совместимые релизы и проверка SHA-256.</td>
+</tr>
+</table>
+
+*Скриншоты предыдущих версий; текущий интерфейс может отличаться.*
 
 ## Быстрая установка
 
@@ -56,9 +71,9 @@
 
 | Файл | Результат проверки |
 | --- | ---: |
-| NexDashboard-2.7.2-EasyInstall.zip | [0/63](https://www.virustotal.com/gui/file/1efcf4fb79738fb5d65af35816bec1efefa8875de750238f2824a3fbe4b17e3f) |
-| NexDashboard-2.7.2-Public.ps1 | [0/61](https://www.virustotal.com/gui/file/4f99ff473c986875ced40f58f1bf9aba74d7e83c1d28adc67d187deab9e5d047) |
-| install.ps1 | [0/62](https://www.virustotal.com/gui/file/92dce529c347dfc1937dd68fd5ae7db5d71428c7022cb114e68e9d87f2a9179a) |
+| `NexDashboard-2.7.2-EasyInstall.zip` | [![VirusTotal 0/63](https://img.shields.io/badge/VirusTotal-0%2F63-A6E3A1?style=flat-square)](https://www.virustotal.com/gui/file/1efcf4fb79738fb5d65af35816bec1efefa8875de750238f2824a3fbe4b17e3f) |
+| `NexDashboard-2.7.2-Public.ps1` | [![VirusTotal 0/61](https://img.shields.io/badge/VirusTotal-0%2F61-A6E3A1?style=flat-square)](https://www.virustotal.com/gui/file/4f99ff473c986875ced40f58f1bf9aba74d7e83c1d28adc67d187deab9e5d047) |
+| `install.ps1` | [![VirusTotal 0/62](https://img.shields.io/badge/VirusTotal-0%2F62-A6E3A1?style=flat-square)](https://www.virustotal.com/gui/file/92dce529c347dfc1937dd68fd5ae7db5d71428c7022cb114e68e9d87f2a9179a) |
 
 Отчёты относятся только к конкретным проверенным файлам, определяемым по SHA-256. Ноль обнаружений не гарантирует безопасность. Результаты могут меняться; новые сборки требуют отдельных проверок. Сравните скачанные файлы с [контрольными суммами релиза](https://github.com/owoNEXowo/NEX-Dashboard/releases/tag/v2.7.2) или хешем в соответствующем отчёте. Команда сверяет установщик с опубликованным хешем проверенного файла и запрашивает разрешение на запуск. Это проверка целостности, а не независимая цифровая подпись. При изменении онлайн-установщика нужно обновить фиксированный хеш и отчёт; иначе установка остановится.
 
