@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="250" viewBox="0 0 1160 250" role="img" aria-labelledby="title description">
+<title id="title">NEX Dashboard</title>
+<desc id="description">A rose and lavender terminal-inspired project banner, not a screenshot of the software.</desc>
+<defs>
+  <linearGradient id="bg" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#18121f"/><stop offset="1" stop-color="#2a2037"/></linearGradient>
+  <linearGradient id="accent"><stop stop-color="#f5c2e7"/><stop offset="1" stop-color="#cba6f7"/></linearGradient>
+  <radialGradient id="halo"><stop stop-color="#8f5eae" stop-opacity=".28"/><stop offset="1" stop-color="#8f5eae" stop-opacity="0"/></radialGradient>
+  <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#cba6f7" stroke-opacity=".065"/></pattern>
+  <clipPath id="frame"><rect x="1" y="1" width="1158" height="248" rx="18"/></clipPath>
+</defs>
+<style>
+  .accent-line{animation:appear 1.4s ease-out both;transform-origin:60px 206px}
+  .terminal-cursor{animation:blink 1s steps(1,end) 3}
+  @keyframes appear{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  @keyframes blink{50%{opacity:.2}}
+  @media(prefers-reduced-motion:reduce){.accent-line,.terminal-cursor{animation:none}}
+</style>
+<g clip-path="url(#frame)">
+  <rect x="1" y="1" width="1158" height="248" rx="18" fill="url(#bg)"/>
+  <rect width="1160" height="250" fill="url(#grid)"/>
+  <ellipse cx="900" cy="122" rx="370" ry="245" fill="url(#halo)"/>
+  <path d="M0 43H1160" stroke="#41334d"/>
+  <circle cx="25" cy="22" r="4" fill="#f5c2e7"/><circle cx="41" cy="22" r="4" fill="#cba6f7"/><circle cx="57" cy="22" r="4" fill="#a6e3a1"/>
+  <text x="77" y="26" fill="#bfb0c9" font-family="Consolas,monospace" font-size="12" letter-spacing="1.2">NEX / PUBLIC EDITION</text>
+  <text x="60" y="119" font-family="Segoe UI,Arial,sans-serif" font-size="62" font-weight="700" fill="#f7ecf8" letter-spacing="-2">NEX <tspan fill="url(#accent)">Dashboard</tspan></text>
+  <text x="63" y="161" fill="#bfb0c9" font-family="Consolas,monospace" font-size="17" letter-spacing="1.4">WINDOWS  /  POWERSHELL  /  OPEN SOURCE</text>
+  <rect class="accent-line" x="63" y="201" width="510" height="3" rx="1.5" fill="url(#accent)"/>
+  <g transform="translate(888 69)">
+    <rect width="150" height="112" rx="15" fill="#20192c" stroke="#8c699b" stroke-width="1.5"/>
+    <path d="M30 35L58 56 30 77" stroke="#f5c2e7" fill="none" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect class="terminal-cursor" x="70" y="72" width="38" height="5" rx="2.5" fill="#cba6f7"/>
+  </g>
+</g>
+<rect x="1" y="1" width="1158" height="248" rx="18" fill="none" stroke="#594363" stroke-width="1.5"/>
+</svg>
