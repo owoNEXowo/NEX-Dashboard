@@ -14,10 +14,11 @@
 
 [English](README.md) · **Русский** · [Deutsch](README.de.md)
 
-
 <p><a href="https://owonexowo.github.io/NEX-Dashboard/?lang=ru">Сайт</a> &nbsp;·&nbsp; <a href="https://github.com/owoNEXowo/NEX-Dashboard/releases">Релизы</a> &nbsp;·&nbsp; <a href="https://owonexowo.github.io/NEX-Dashboard/?lang=ru#gallery">Галерея</a></p>
 
 </div>
+
+## О NEX Dashboard
 
 Настраиваемый Dashboard для Windows PowerShell: мониторинг комплектующих и сети, 32 варианта оформления, стили Fastfetch, иконки Nerd Font, игровой режим, управление электропитанием, запуск приложений, проводник, диагностика, обновления Windows и сохранение конфигураций.
 
@@ -189,10 +190,6 @@
 ![Built-in color themes](theme-selector.png)
 
 </details>
-
-## О NEX Dashboard
-
-Настраиваемый Dashboard для Windows PowerShell: мониторинг комплектующих и сети, 32 варианта оформления, стили Fastfetch, иконки Nerd Font, игровой режим, управление электропитанием, запуск приложений, проводник, диагностика, обновления Windows и сохранение конфигураций.
 
 ## Предыдущий релиз: что нового в 2.6.2
 
