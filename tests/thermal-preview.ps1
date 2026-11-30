@@ -9,7 +9,17 @@ foreach ($name in @('Get-NexThermalPreviewValue','New-NexThermalCurve','Test-Nex
     . ([scriptblock]::Create($f.Extent.Text))
 }
 $c=New-NexThermalCurve 'test'
-if ((Get-NexThermalPreviewValue $c.Points 52.5) -ne 52.5 -or (Get-NexThermalPreviewValue $c.Points -1) -ne 40 -or (Get-NexThermalPreviewValue $c.Points 120) -ne 100) {throw 'Interpolation failed'}
+if ((Get-NexThermalPreviewValue $c.Points -1) -ne 40 -or (Get-NexThermalPreviewValue $c.Points 120) -ne 100) {throw 'Interpolation failed'}
+foreach ($pt in $c.Points) {if ([Math]::Abs((Get-NexThermalPreviewValue $c.Points $pt.X)-$pt.Y) -gt 0.00001) {throw 'Curve misses control point'}}
+$prev=-1.0
+for ($x=0.0;$x -le 110;$x+=0.25) {
+    $v=Get-NexThermalPreviewValue $c.Points $x
+    if ($v -lt $prev-0.00001 -or $v -lt 0 -or $v -gt 100) {throw 'Curve overshoot or non-monotone segment'}
+    $prev=$v
+}
+$left=(Get-NexThermalPreviewValue $c.Points 65)-(Get-NexThermalPreviewValue $c.Points 64.999)
+$right=(Get-NexThermalPreviewValue $c.Points 65.001)-(Get-NexThermalPreviewValue $c.Points 65)
+if ([Math]::Abs($left-$right) -gt 0.00001) {throw 'Curve tangent is discontinuous'}
 $p=[pscustomobject]@{Curves=@($c);Channels=@([pscustomobject]@{Name='test';Mode='Curve';Curve=0;Percent=50;Rpm='';Duty=''})}
 if (-not (Test-NexThermalProfile $p)) {throw 'Valid profile rejected'}
 $c.Points[1].X=0
