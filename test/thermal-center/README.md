@@ -11,7 +11,7 @@ Separate Windows GUI for NEX Dashboard. **Read-only telemetry and curve preview.
 
 ## Sensors
 
-Reads an already-running compatible local provider from older LibreHardwareMonitor WMI (root/LibreHardwareMonitor) or local-only http://127.0.0.1:8085/data.json. It does not enable any server, access remote hosts, or send writes. CPU package/Tctl/Tdie, CCD, GPU core/hot spot, storage temperatures, RPM and control duty appear only if the provider reports them. CPU hotspot is not universal; CCD temperatures are not labeled as CPU hotspot. Unsupported readings are unavailable, never invented. Select actual RPM and duty sensors separately; there is no assumption their IDs correspond.
+Reads an already-running compatible local provider from older LibreHardwareMonitor WMI (root/LibreHardwareMonitor) or local-only http://127.0.0.1:8085/data.json. It does not enable any server, access remote hosts, or send writes. CPU package/Tctl/Tdie, CCD, GPU core/hot spot, storage temperatures, RPM and control duty appear only if the provider reports them. CPU hotspot is not universal; CCD temperatures are not labeled as CPU hotspot. The Windows Storage reliability counters and NVIDIA's installed nvidia-smi provide read-only fallbacks for supported physical disk temperatures, GPU core temperature and reported GPU fan duty. These fallbacks do not supply CPU temperature or GPU hot spot. Unsupported readings are unavailable, never invented. Select actual RPM and duty sensors separately; there is no assumption their IDs correspond.
 
 ## Preview
 
