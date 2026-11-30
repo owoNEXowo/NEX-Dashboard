@@ -5513,15 +5513,19 @@ namespace NexDash {
             $liveX=[int][Math]::Round($temp*($gw-1)/110.0)
             $liveY=[int][Math]::Round((100.0-(Get-NexThermalPreviewValue $curve.Points $temp))*($gh-1)/100.0)
         }
+        # Calculate once per column rather than re-running pipelines for every cell.
+        $pathY=@(for ($xx=0;$xx -lt $gw;$xx++) {
+            [int][Math]::Round((100.0-(Get-NexThermalPreviewValue $curve.Points (110.0*$xx/($gw-1))))*($gh-1)/100.0)
+        })
+        $pointCells=@{}
+        foreach ($pt in $plot.Points) {$pointCells[("$($pt.X-$plot.X),$($pt.Y-$plot.Y)")]=1}
         for ($yy=0;$yy -lt $gh;$yy++) {
             $label=('{0,3}% │' -f [int][Math]::Round(100.0*(1.0-$yy/($gh-1))))
             $line="$gray$label$reset"
             for ($xx=0;$xx -lt $gw;$xx++) {
-                $yyCurve=[int][Math]::Round((100.0-(Get-NexThermalPreviewValue $curve.Points (110.0*$xx/($gw-1))))*($gh-1)/100.0)
-                $point=$plot.Points | Where-Object {$_.X -eq ($plot.X+$xx) -and $_.Y -eq ($plot.Y+$yy)} | Select-Object -First 1
                 if ($xx -eq $liveX -and $yy -eq $liveY) {$line+="$green●$reset"}
-                elseif ($point) {$line+="$pink●$reset"}
-                elseif ($yy -eq $yyCurve) {$line+="$purple•$reset"}
+                elseif ($pointCells.ContainsKey("$xx,$yy")) {$line+="$pink●$reset"}
+                elseif ($yy -eq $pathY[$xx] -or ($xx -gt 0 -and $yy -ge [Math]::Min($pathY[$xx],$pathY[$xx-1]) -and $yy -le [Math]::Max($pathY[$xx],$pathY[$xx-1]))) {$line+="$purple•$reset"}
                 elseif ($yy -eq $gh-1) {$line+="$muted─$reset"}
                 elseif ($xx -eq $liveX) {$line+="$green│$reset"}
                 elseif ($xx%[Math]::Max(1,[int]($gw/5)) -eq 0 -or $yy%3 -eq 0) {$line+="$muted·$reset"}
