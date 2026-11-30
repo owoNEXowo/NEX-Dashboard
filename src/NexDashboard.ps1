@@ -83,23 +83,29 @@ Initialize-NexPublic
     $null=[Management.Automation.Language.Parser]::ParseInput($new,[ref]$tokens,[ref]$errors)
     if ($errors.Count) {throw 'Profile syntax validation failed. No scripts replaced.'}
     # TEST provider: bundled self-contained .NET 10 reader. No driver installation or elevation.
-    $readerSource=Join-Path $PSScriptRoot 'thermal-reader'
-    if (Test-Path -LiteralPath $readerSource -PathType Container) {
+    function Install-NexThermalReaderFiles([string]$readerSource,[string]$readerTarget) {
         $manifest=Join-Path $readerSource 'SHA256.json'
-        $entries=@([IO.File]::ReadAllText($manifest)|ConvertFrom-Json)
+        # Windows PowerShell 5.1 returns a JSON array as one pipeline object.
+        # Assign first, then enumerate its elements, rather than wrapping the pipeline.
+        $decoded=ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($manifest)) -ErrorAction Stop
+        $entries=@($decoded)
         if (-not $entries.Count -or $entries.Count -gt 1000) {throw 'Invalid thermal reader manifest'}
-        $readerTarget=Join-Path $stateDir 'thermal-reader-6'
         $staging=$readerTarget+'.'+[guid]::NewGuid().ToString('N')
         $null=New-Item -ItemType Directory -Path $staging -Force
+        $seen=@{}
         try {
             foreach ($entry in $entries) {
-                $rel=[string]$entry.Path
-                if (-not $rel -or [IO.Path]::IsPathRooted($rel) -or $rel -match '(^|[\\/])\.\.([\\/]|$)' -or $entry.Hash -notmatch '^[a-fA-F0-9]{64}$') {throw 'Invalid thermal reader manifest entry'}
+                if ($null -eq $entry -or $entry.Path -isnot [string] -or $entry.Hash -isnot [string]) {throw 'Invalid thermal reader manifest entry: expected a single file'}
+                $rel=$entry.Path
+                if (-not $rel -or [IO.Path]::IsPathRooted($rel) -or $rel -match '(^|[\\/])\.\.([\\/]|$)|:' -or $entry.Hash -notmatch '^[a-fA-F0-9]{64}$') {throw 'Invalid thermal reader manifest entry'}
                 $srcFile=Join-Path $readerSource $rel
+                $dest=[IO.Path]::GetFullPath((Join-Path $staging $rel))
+                $root=[IO.Path]::GetFullPath($staging).TrimEnd('\')+'\'
+                if (-not $dest.StartsWith($root,[StringComparison]::OrdinalIgnoreCase) -or $seen.ContainsKey($dest)) {throw 'Invalid or duplicate reader path'}
+                $seen[$dest]=$true
                 if ((Get-FileHash -LiteralPath $srcFile -Algorithm SHA256 -ErrorAction Stop).Hash -ne $entry.Hash) {throw ('Thermal reader checksum mismatch: '+$rel)}
-                $dest=Join-Path $staging $rel
                 $null=New-Item -ItemType Directory -Path (Split-Path -Parent $dest) -Force
-                Copy-Item -LiteralPath $srcFile -Destination $dest -Force
+                Copy-Item -LiteralPath $srcFile -Destination $dest -Force -ErrorAction Stop
             }
             if (-not (Test-Path -LiteralPath (Join-Path $staging 'NexSensorReader.exe') -PathType Leaf)) {throw 'Thermal reader missing'}
             if (Test-Path -LiteralPath $readerTarget) {
@@ -108,8 +114,12 @@ Initialize-NexPublic
                 try {Move-Item -LiteralPath $staging -Destination $readerTarget -ErrorAction Stop} catch {Move-Item -LiteralPath $oldReader -Destination $readerTarget -ErrorAction SilentlyContinue;throw}
                 Remove-Item -LiteralPath $oldReader -Recurse -Force -ErrorAction SilentlyContinue
             } else {Move-Item -LiteralPath $staging -Destination $readerTarget -ErrorAction Stop}
-            Write-Host '[OK] Standalone thermal reader installed. No driver changes.' -ForegroundColor Green
+            Write-Host "[OK] Standalone thermal reader installed ($($seen.Count) verified files). No driver changes." -ForegroundColor Green
         } finally {if (Test-Path -LiteralPath $staging) {Remove-Item -LiteralPath $staging -Recurse -Force -ErrorAction SilentlyContinue}}
+    }
+    $readerSource=Join-Path $PSScriptRoot 'thermal-reader'
+    if (Test-Path -LiteralPath $readerSource -PathType Container) {
+        Install-NexThermalReaderFiles $readerSource (Join-Path $stateDir 'thermal-reader-6')
     }
     [IO.File]::WriteAllText($target,$src,$enc)
     [IO.File]::WriteAllText($PROFILE,$new,$enc)
@@ -7319,7 +7329,7 @@ function ThermalAutoSources {
         }
         $rows=New-Object 'System.Collections.Generic.List[string]'; $hits=New-Object 'System.Collections.Generic.List[object]'
         $accentName=(NexL $prefs.Theme).ToUpperInvariant()
-        $header="$pink  $(SafeText (Get-NexName))   /   D A S H B O A R D   2.7.2 TEST 6   $purple / $accentName   $gray • $(Get-Date -Format 'HH:mm:ss')$reset"
+        $header="$pink  $(SafeText (Get-NexName))   /   D A S H B O A R D   2.7.2 TEST 6.1   $purple / $accentName   $gray • $(Get-Date -Format 'HH:mm:ss')$reset"
         $modules=@(NexHeaderModules)
         $headLen=Get-NexLogoWidth ([regex]::Replace($header,'\x1b\[[0-9;]*m',''))
         $privLabel=if ($isAdmin) {'[F8] '+$(if ($prefs.Icons) {Icon 0xF132} else {'+'})+' ADMIN'} else {'[F8] '+$(if ($prefs.Icons) {Icon 0xF132} else {'+'})+' '+(NexL 'Admin')}

@@ -33,20 +33,23 @@ jobs:
             [pscustomobject]@{Path=$_.FullName.Substring($folder.Length+1);Hash=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash}
           })
           ConvertTo-Json -InputObject $entries -Depth 4 | Set-Content -LiteralPath (Join-Path $folder 'SHA256.json') -Encoding utf8
+      - name: Test real reader installation and upgrade on Windows PowerShell 5.1
+        shell: powershell
+        run: ./tests/thermal-reader-install.ps1 -Package dist/src/thermal-reader
       - name: Package familiar test installer
         shell: powershell
         run: |
           $ErrorActionPreference='Stop'
           Copy-Item src/NexDashboard.ps1 dist/src/NexDashboard.ps1
           $cmd=[IO.File]::ReadAllText((Join-Path $PWD 'installer\Install.cmd'))
-          $cmd=$cmd.Replace('%~dp0..\src\NexDashboard.ps1','%~dp0src\NexDashboard.ps1').Replace('2.7.2 - Setup','2.7.2 TEST 6 - Setup').Replace('2.7.2 setup','2.7.2 TEST 6 setup')
+          $cmd=$cmd.Replace('%~dp0..\src\NexDashboard.ps1','%~dp0src\NexDashboard.ps1').Replace('2.7.2 - Setup','2.7.2 TEST 6.1 - Setup').Replace('2.7.2 setup','2.7.2 TEST 6.1 setup')
           [IO.File]::WriteAllText((Join-Path $PWD 'dist\Install.cmd'),$cmd,[Text.Encoding]::ASCII)
           $hash=(Get-FileHash dist/src/NexDashboard.ps1 -Algorithm SHA256).Hash
           Set-Content -Path dist/SHA256.txt -Value "$hash  src/NexDashboard.ps1" -Encoding ASCII
           Copy-Item test/thermal-integrated/README.md dist/README.md
       - uses: actions/upload-artifact@v4
         with:
-          name: NEX-Dashboard-Thermal-TEST-6
+          name: NEX-Dashboard-Thermal-TEST-6.1
           path: dist/
           if-no-files-found: error
           retention-days: 7
