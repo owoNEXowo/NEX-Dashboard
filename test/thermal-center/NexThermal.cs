@@ -56,6 +56,21 @@ public static class Reader {
     var js=new JavaScriptSerializer{MaxJsonLength=4000000,RecursionLimit=80};Walk(js.DeserializeObject(text.ToString()),list,0);
    }
   }catch{}
+  // Built-in, read-only fallbacks; keep sensor identities distinct.
+  if(!list.Any(v=>v.Kind=="Temperature"&&v.Id.StartsWith("/gpu-nvidia/")))try{
+   string exe=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System),"nvidia-smi.exe");
+   if(!File.Exists(exe))exe=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"NVIDIA Corporation","NVSMI","nvidia-smi.exe");
+   if(File.Exists(exe)){
+    var start=new System.Diagnostics.ProcessStartInfo(exe,"--query-gpu=index,name,temperature.gpu,fan.speed --format=csv,noheader,nounits"){UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true};
+    using(var p=new System.Diagnostics.Process{StartInfo=start}){
+     var lines=new List<string>();p.OutputDataReceived+=delegate(object sender,System.Diagnostics.DataReceivedEventArgs e){if(e.Data!=null)lock(lines)lines.Add(e.Data);};p.ErrorDataReceived+=delegate{};
+     if(p.Start()){p.BeginOutputReadLine();p.BeginErrorReadLine();if(p.WaitForExit(2200)){p.WaitForExit();if(p.ExitCode==0)foreach(var line in lines){var parts=line.Split(',');if(parts.Length!=4)continue;int i;if(!Int32.TryParse(parts[0].Trim(),out i))continue;string prefix="/nvidia-smi/"+i;Add(list,prefix+"/temperature/0",parts[1].Trim()+" - GPU core","Temperature",parts[2]);Add(list,prefix+"/control/0",parts[1].Trim()+" - reported fan duty","Control",parts[3]);}}else{try{p.Kill();}catch{}}}
+    }
+   }
+  }catch{}
+  if(!list.Any(v=>v.Kind=="Temperature"&&(v.Id.StartsWith("/nvme/")||v.Id.StartsWith("/ssd/")||v.Id.StartsWith("/hdd/"))))try{
+   using(var q=new ManagementObjectSearcher(@"root\Microsoft\Windows\Storage","SELECT DeviceId, Temperature FROM MSFT_StorageReliabilityCounter")){q.Options.Timeout=TimeSpan.FromSeconds(2);using(var rows=q.Get())foreach(ManagementObject row in rows){using(row){string id=Convert.ToString(row["DeviceId"]);double n;if(!String.IsNullOrEmpty(id)&&Logic.Number(row["Temperature"],out n)&&n>0)Add(list,"/windows-storage/"+id+"/temperature/0","Physical disk "+id+" - temperature","Temperature",n);}}}
+  }catch{}
   return list.GroupBy(s=>s.Id).Select(g=>g.First()).OrderBy(s=>s.Id).ToList();
  }
 }
@@ -88,13 +103,19 @@ public class Window:Form {
  readonly ComboBox rpm=new ComboBox(),duty=new ComboBox(),assign=new ComboBox(),source=new ComboBox(),mode=new ComboBox();
  readonly NumericUpDown percent=new NumericUpDown();
  readonly Graph chart=new Graph();readonly Label status=new Label(),reading=new Label(),target=new Label();
+ readonly Label cpuSummary=new Label(),gpuSummary=new Label(),diskSummary=new Label();
  readonly ListView telemetry=new ListView();readonly Timer timer=new Timer();readonly BackgroundWorker worker=new BackgroundWorker();
  readonly Color back=Color.FromArgb(22,18,29),panel=Color.FromArgb(34,28,44),fore=Color.FromArgb(231,223,242),pink=Color.FromArgb(245,194,231);
  public Window(string path){
-  file=path;profile=LoadProfile();Text="NEX Thermal Center | TEST - READ ONLY";Size=new Size(1150,770);MinimumSize=new Size(900,650);StartPosition=FormStartPosition.CenterScreen;BackColor=back;ForeColor=fore;Font=new Font("Segoe UI",10);
-  var main=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=3,Padding=new Padding(14)};main.RowStyles.Add(new RowStyle(SizeType.Absolute,75));main.RowStyles.Add(new RowStyle(SizeType.Percent,100));main.RowStyles.Add(new RowStyle(SizeType.Absolute,48));Controls.Add(main);
+  file=path;profile=LoadProfile();Text="NEX Thermal Center | TEST - READ ONLY";Size=new Size(1190,850);MinimumSize=new Size(900,730);StartPosition=FormStartPosition.CenterScreen;BackColor=back;ForeColor=fore;Font=new Font("Segoe UI",10);
+  var main=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=4,Padding=new Padding(14)};main.RowStyles.Add(new RowStyle(SizeType.Absolute,75));main.RowStyles.Add(new RowStyle(SizeType.Absolute,82));main.RowStyles.Add(new RowStyle(SizeType.Percent,100));main.RowStyles.Add(new RowStyle(SizeType.Absolute,48));Controls.Add(main);
   main.Controls.Add(new Label{Text="NEX  /  Thermal Center\nTEST: preview only - does not change fan or pump speeds",ForeColor=pink,Dock=DockStyle.Fill,Font=new Font("Segoe UI",15,FontStyle.Bold)},0,0);
-  var body=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2,RowCount=1};body.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,335));body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));main.Controls.Add(body,0,1);
+  var summaries=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=3,RowCount=1};
+  for(int n=0;n<3;n++)summaries.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,33.333f));
+  Label[] tiles={cpuSummary,gpuSummary,diskSummary};string[] initial={"CPU | N/A","GPU | N/A","Storage | N/A"};
+  for(int n=0;n<tiles.Length;n++){tiles[n].Dock=DockStyle.Fill;tiles[n].BackColor=panel;tiles[n].ForeColor=fore;tiles[n].Padding=new Padding(10);tiles[n].Text=initial[n];summaries.Controls.Add(tiles[n],n,0);}
+  main.Controls.Add(summaries,0,1);
+  var body=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2,RowCount=1};body.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,335));body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));main.Controls.Add(body,0,2);
   var left=new FlowLayoutPanel{Dock=DockStyle.Fill,FlowDirection=FlowDirection.TopDown,WrapContents=false,AutoScroll=true,Padding=new Padding(8),BackColor=panel};body.Controls.Add(left,0,0);
   LabelFor(left,"Fan channels (preview profiles)");Style(channels,292);channels.Height=90;left.Controls.Add(channels);
   var row=new FlowLayoutPanel{Width=292,Height=38};row.Controls.Add(MakeButton("+ Channel",delegate{AddChannel();}));row.Controls.Add(MakeButton("Delete",delegate{DeleteChannel();}));left.Controls.Add(row);
@@ -113,7 +134,7 @@ public class Window:Form {
   Style(curveName,180);curveName.Dock=DockStyle.Fill;inputs.Controls.Add(curveName,0,1);Combo(source,300);source.Dock=DockStyle.Fill;inputs.Controls.Add(source,1,1);right.Controls.Add(inputs,0,1);
   chart.Dock=DockStyle.Fill;right.Controls.Add(chart,0,2);right.Controls.Add(new Label{Text="Drag pink points | Green marker = live temperature and preview output",ForeColor=fore,Dock=DockStyle.Fill},0,3);
   telemetry.Dock=DockStyle.Fill;telemetry.BackColor=panel;telemetry.ForeColor=fore;telemetry.View=View.Details;telemetry.FullRowSelect=true;telemetry.GridLines=true;telemetry.Columns.Add("Sensor",230);telemetry.Columns.Add("Value",105);telemetry.Columns.Add("Hardware ID",260);right.Controls.Add(telemetry,0,4);
-  var bottom=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2};bottom.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));bottom.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,150));status.Dock=DockStyle.Fill;status.Text="Waiting for local sensors...";bottom.Controls.Add(status,0,0);bottom.Controls.Add(MakeButton("Save preview",delegate{SaveProfile();}),1,0);main.Controls.Add(bottom,0,2);
+  var bottom=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2};bottom.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));bottom.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,150));status.Dock=DockStyle.Fill;status.Text="Waiting for local sensors...";bottom.Controls.Add(status,0,0);bottom.Controls.Add(MakeButton("Save preview",delegate{SaveProfile();}),1,0);main.Controls.Add(bottom,0,3);
   channels.SelectedIndexChanged+=delegate{LoadChannel();};curves.SelectedIndexChanged+=delegate{LoadCurve();};channelName.MaxLength=80;curveName.MaxLength=80;
   channelName.TextChanged+=delegate{if(!loading&&CurrentChannel!=null&&!String.IsNullOrWhiteSpace(channelName.Text)){CurrentChannel.Name=channelName.Text;RefreshNames(channels);}};
   curveName.TextChanged+=delegate{if(!loading&&CurrentCurve!=null&&!String.IsNullOrWhiteSpace(curveName.Text)){CurrentCurve.Name=curveName.Text;RefreshNames(curves);BindAssign();}};
@@ -149,7 +170,20 @@ public class Window:Form {
  string Format(double? n,string unit){return n.HasValue?n.Value.ToString("0.#",CultureInfo.CurrentCulture)+" "+unit:"N/A";}
  double? Preview(Curve c){var temp=Value(c.Source,"Temperature");return temp.HasValue?Logic.Evaluate(c.Points,temp.Value):(double?)null;}
  void UpdateValues(){var c=CurrentChannel;var cv=CurrentCurve;if(c!=null){percent.Enabled=c.Fixed;assign.Enabled=!c.Fixed;reading.Text="Actual: "+Format(Value(c.Rpm,"Fan"),"RPM")+" | "+Format(Value(c.Duty,"Control"),"%");double? output=c.Fixed?(double?)c.Percent:Preview(profile.Curves[c.Curve]);target.Text="Preview target: "+Format(output,"%")+" (not applied)";}chart.Temperature=cv==null?null:Value(cv.Source,"Temperature");chart.Invalidate();}
- void UpdateSensors(){string key=String.Join("|",sensors.Select(s=>s.Id+"="+s.Name));if(key!=sensorKey){sensorKey=key;LoadChannel();LoadCurve();}telemetry.BeginUpdate();try{telemetry.Items.Clear();foreach(var s in sensors){var item=new ListViewItem(s.Name);item.SubItems.Add(Format(s.Value,s.Kind=="Temperature"?"C":s.Kind=="Fan"?"RPM":"%"));item.SubItems.Add(s.Id);telemetry.Items.Add(item);}}finally{telemetry.EndUpdate();}status.Text=sensors.Count==0?"No live sensors. An existing compatible local provider is required.":sensors.Count+" live read-only sensors | "+DateTime.Now.ToString("HH:mm:ss");UpdateValues();}
+ bool IsCpu(Sensor s){return s.Id.StartsWith("/amdcpu/")||s.Id.StartsWith("/intelcpu/")||s.Id.StartsWith("/cpu/");}
+ bool IsGpu(Sensor s){return s.Id.StartsWith("/gpu")||s.Id.StartsWith("/nvidia-smi/");}
+ bool IsDisk(Sensor s){return s.Id.StartsWith("/nvme/")||s.Id.StartsWith("/ssd/")||s.Id.StartsWith("/hdd/")||s.Id.StartsWith("/windows-storage/");}
+ string TempSummary(IEnumerable<Sensor> input){var a=input.ToArray();return a.Length==0?"N/A":String.Join(" | ",a.Take(2).Select(v=>v.Name+": "+Format(v.Value,"C")));}
+ void UpdateSummaries(){
+  var temps=sensors.Where(v=>v.Kind=="Temperature");
+  var cpu=temps.Where(IsCpu);var gpu=temps.Where(IsGpu);var disks=temps.Where(IsDisk);
+  var pkg=cpu.FirstOrDefault(v=>v.Name.IndexOf("Tctl",StringComparison.OrdinalIgnoreCase)>=0||v.Name.IndexOf("Package",StringComparison.OrdinalIgnoreCase)>=0);
+  var core=gpu.FirstOrDefault(v=>v.Name.IndexOf("core",StringComparison.OrdinalIgnoreCase)>=0);var hot=gpu.FirstOrDefault(v=>v.Name.IndexOf("hot spot",StringComparison.OrdinalIgnoreCase)>=0||v.Name.IndexOf("hotspot",StringComparison.OrdinalIgnoreCase)>=0);
+  cpuSummary.Text="CPU\n"+(pkg==null?TempSummary(cpu):pkg.Name+": "+Format(pkg.Value,"C"))+"\nHotspot: "+Format(cpu.Where(v=>v.Name.IndexOf("hotspot",StringComparison.OrdinalIgnoreCase)>=0||v.Name.IndexOf("hot spot",StringComparison.OrdinalIgnoreCase)>=0).Select(v=>(double?)v.Value).FirstOrDefault(),"C");
+  gpuSummary.Text="GPU\nCore: "+Format(core==null?(double?)null:core.Value,"C")+"\nHot spot: "+Format(hot==null?(double?)null:hot.Value,"C");
+  diskSummary.Text="STORAGE\n"+TempSummary(disks);
+ }
+ void UpdateSensors(){UpdateSummaries();string key=String.Join("|",sensors.Select(s=>s.Id+"="+s.Name));if(key!=sensorKey){sensorKey=key;LoadChannel();LoadCurve();}telemetry.BeginUpdate();try{telemetry.Items.Clear();foreach(var s in sensors){var item=new ListViewItem(s.Name);item.SubItems.Add(Format(s.Value,s.Kind=="Temperature"?"C":s.Kind=="Fan"?"RPM":"%"));item.SubItems.Add(s.Id);telemetry.Items.Add(item);}}finally{telemetry.EndUpdate();}status.Text=sensors.Count==0?"No live sensors. An existing compatible local provider is required.":sensors.Count+" live read-only sensors | "+DateTime.Now.ToString("HH:mm:ss");UpdateValues();}
 }
 public static class App {
  public static void Run(string path){Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);using(var w=new Window(path))Application.Run(w);}
