@@ -41,3 +41,19 @@ $empty.Channels[0].Name='Front';$empty.Channels[0].Curve=0
 Merge-NexThermalChannels $empty $rows
 if ($empty.Channels[0].Name -ne 'Front' -or $empty.Channels[0].Curve -ne 0) {throw 'User mapping overwritten'}
 Write-Host 'Sensor and channel fixtures passed.'
+
+$gpuProfile=[pscustomobject]@{Curves=@((New-NexThermalCurve 'GPU'));Channels=@()}
+$gpuRows=@(
+    [pscustomobject]@{Id='/gpu-nvidia/0/fan/1';Name='GPU Fan 1';Kind='Fan';Value=1140}
+    [pscustomobject]@{Id='/gpu-nvidia/0/control/1';Name='GPU Fan 1';Kind='Control';Value=30}
+    [pscustomobject]@{Id='/gpu-nvidia/0/fan/2';Name='GPU Fan 2';Kind='Fan';Value=1160}
+    [pscustomobject]@{Id='/gpu-nvidia/0/control/2';Name='GPU Fan 2';Kind='Control';Value=31}
+    [pscustomobject]@{Id='/nvidia-smi/0/control/0';Name='NVIDIA fan duty';Kind='Control';Value=31}
+)
+Merge-NexThermalChannels $gpuProfile $gpuRows
+Merge-NexThermalChannels $gpuProfile $gpuRows
+if ($gpuProfile.Channels.Count -ne 2 -or $gpuProfile.Channels[0].Duty -ne '/gpu-nvidia/0/control/1' -or $gpuProfile.Channels[0].Rpm -ne '/gpu-nvidia/0/fan/1') {throw 'GPU pairing failed'}
+$gpuProfile.Channels[0].Name='My GPU';$gpuProfile.Channels[0].Curve=0
+Merge-NexThermalChannels $gpuProfile $gpuRows
+if ($gpuProfile.Channels[0].Name -ne 'My GPU' -or $gpuProfile.Channels[0].Curve -ne 0) {throw 'GPU user settings lost'}
+Write-Host 'GPU pairing and duplicate tests passed.'

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Text.Json;
+using System.Security.Principal;
 using LibreHardwareMonitor.Hardware;
 
 namespace NexThermal;
@@ -67,15 +68,18 @@ internal static class Program
                 var notes = new List<string> { ".NET " + Environment.Version + " / LHM " + typeof(Computer).Assembly.GetName().Version };
                 try
                 {
-                    bool allowBoard = !OtherControllerActive();
+                    using var identity = WindowsIdentity.GetCurrent();
+                    bool admin = new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
+                    notes.Add("Sensor reader administrator: " + admin);
+                    bool allowBoard = admin && !OtherControllerActive();
                     if (current == null || boardEnabled != allowBoard)
                     {
                         if (current != null) { current.Close(); current = null; }
                         boardEnabled = allowBoard;
-                        current = new Computer { IsCpuEnabled = true, IsGpuEnabled = true, IsStorageEnabled = false, IsMotherboardEnabled = boardEnabled };
+                        current = new Computer { IsCpuEnabled = true, IsGpuEnabled = true, IsStorageEnabled = true, IsMotherboardEnabled = boardEnabled };
                         current.Open();
                     }
-                    notes.Add(boardEnabled ? "Motherboard monitoring enabled" : "Motherboard monitoring skipped: another monitoring/controller app is active");
+                    notes.Add(boardEnabled ? "Motherboard monitoring enabled" : "Motherboard monitoring skipped: administrator access required or another monitoring/controller app is active");
                     foreach (var hw in current.Hardware) Collect(hw, rows, notes, 0);
                 }
                 catch (Exception ex)

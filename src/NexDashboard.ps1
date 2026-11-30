@@ -119,7 +119,7 @@ Initialize-NexPublic
     }
     $readerSource=Join-Path $PSScriptRoot 'thermal-reader'
     if (Test-Path -LiteralPath $readerSource -PathType Container) {
-        Install-NexThermalReaderFiles $readerSource (Join-Path $stateDir 'thermal-reader-6')
+        Install-NexThermalReaderFiles $readerSource (Join-Path $stateDir 'thermal-reader-7')
     }
     [IO.File]::WriteAllText($target,$src,$enc)
     [IO.File]::WriteAllText($PROFILE,$new,$enc)
@@ -179,6 +179,10 @@ foreach ($nexThermalTranslation in ('[{"key":"No unused fan sensors found.","ru"
     $global:NexPublicDictionaryFallback[$nexThermalTranslation.key]=$nexThermalTranslation
 }
 foreach ($nexThermalTranslation in ('[{"key":"GPU memory temperature","ru":"Температура VRAM","de":"VRAM-Temperatur"}]' | ConvertFrom-Json)) {
+    $global:NexPublicDictionary[$nexThermalTranslation.key]=$nexThermalTranslation
+    $global:NexPublicDictionaryFallback[$nexThermalTranslation.key]=$nexThermalTranslation
+}
+foreach ($nexThermalTranslation in ('[{"key":"Administrator active","ru":"Администратор: активен","de":"Administrator: aktiv"},{"key":"Normal mode - elevate","ru":"Обычный → Админ","de":"Normal → Admin"},{"key":"For sensor access: F8","ru":"Для доступа к датчикам: F8","de":"Sensorzugriff: F8"},{"key":"Click a fan to rename it or assign a curve.","ru":"Нажми на вентилятор, чтобы назвать его или выбрать кривую.","de":"Lüfter anklicken, um ihn zu benennen oder eine Kurve zu wählen."},{"key":"Connected","ru":"Подключён","de":"Verbunden"}]' | ConvertFrom-Json)) {
     $global:NexPublicDictionary[$nexThermalTranslation.key]=$nexThermalTranslation
     $global:NexPublicDictionaryFallback[$nexThermalTranslation.key]=$nexThermalTranslation
 }
@@ -251,11 +255,31 @@ function global:Get-NexThermalSensorRows($inputRows,[int]$depth=0) {
     }
 }
 function global:Merge-NexThermalChannels($profile,$sensorRows) {
-    # Never infer a physical fan from a PWM number. Separate measured channels
-    # until the user explicitly pairs RPM and duty.
-    foreach ($sensor in @(Get-NexThermalSensorRows $sensorRows)) {
+    $rows=@(Get-NexThermalSensorRows $sensorRows)
+    # Pair only NVIDIA's explicitly named per-fan channels with matching GPU ID and name.
+    # Motherboard and unknown channels remain separate until user maps them.
+    foreach ($rpm in @($rows | Where-Object {$_.Kind -eq 'Fan' -and $_.Id -match '^/gpu-nvidia/\d+/fan/\d+$' -and $_.Name -match '^GPU Fan \d+$'})) {
+        $dutyId=$rpm.Id -replace '/fan/','/control/'
+        $duty=$rows | Where-Object {$_.Kind -eq 'Control' -and $_.Id -eq $dutyId -and $_.Name -eq $rpm.Name} | Select-Object -First 1
+        if (-not $duty) {continue}
+        $r=$profile.Channels | Where-Object Rpm -eq $rpm.Id | Select-Object -First 1
+        $d=$profile.Channels | Where-Object Duty -eq $duty.Id | Select-Object -First 1
+        if (-not $r -and -not $d) {
+            if ($profile.Channels.Count -lt 64) {$profile.Channels=@($profile.Channels)+@([pscustomobject]@{Name=$rpm.Name;Mode='Curve';Curve=-1;Percent=50;Rpm=$rpm.Id;Duty=$duty.Id})}
+        } elseif ($r -and $d -and -not $r.Duty -and -not $d.Rpm -and $r.Name -eq ($rpm.Name+' [RPM]') -and $d.Name -eq ($duty.Name+' [%]') -and $r.Curve -eq -1 -and $d.Curve -eq -1 -and $r.Mode -eq 'Curve' -and $d.Mode -eq 'Curve') {
+            $r.Duty=$duty.Id;$r.Name=$rpm.Name
+            $profile.Channels=@($profile.Channels | Where-Object { -not [object]::ReferenceEquals($_,$d) })
+        } elseif ($r -and -not $d -and -not $r.Duty) {$r.Duty=$duty.Id}
+        elseif ($d -and -not $r -and -not $d.Rpm) {$d.Rpm=$rpm.Id}
+    }
+    # The nvidia-smi total duty is not an extra physical fan.
+    $profile.Channels=@($profile.Channels | Where-Object {
+        -not ($_.Duty -match '^/nvidia-smi/\d+/control/0$' -and -not $_.Rpm -and $_.Name -match ' fan duty \[%\]$' -and $_.Curve -eq -1 -and $_.Mode -eq 'Curve')
+    })
+    foreach ($sensor in $rows) {
         if ($profile.Channels.Count -ge 64) {break}
         if ($sensor.Kind -notin @('Fan','Control')) {continue}
+        if ($sensor.Id -match '^/nvidia-smi/\d+/control/0$') {continue}
         $prop=if ($sensor.Kind -eq 'Fan') {'Rpm'} else {'Duty'}
         if (@($profile.Channels | Where-Object {$_.$prop -eq $sensor.Id}).Count) {continue}
         $name=($sensor.Name -replace '[\x00-\x1F\x7F-\x9F]',' ')
@@ -5477,12 +5501,15 @@ namespace NexDash {
             }
             # Persistent private stdio reader; no remote server and no fan control.
             $notes=New-Object 'System.Collections.Generic.List[string]'
+            $identity=[Security.Principal.WindowsIdentity]::GetCurrent()
+            try {$workerAdmin=([Security.Principal.WindowsPrincipal]::new($identity)).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)} finally {$identity.Dispose()}
+            $notes.Add('PowerShell worker administrator: '+$workerAdmin)
             $domain=[AppDomain]::CurrentDomain
-            $readerProcess=$domain.GetData('NexThermal6Process')
+            $readerProcess=$domain.GetData('NexThermal7Process')
             try {
                 if (-not $readerProcess -or $readerProcess.HasExited) {
                     if ($readerProcess) {$readerProcess.Dispose()}
-                    $exe=Join-Path $env:LOCALAPPDATA 'NexDashboard\thermal-reader-6\NexSensorReader.exe'
+                    $exe=Join-Path $env:LOCALAPPDATA 'NexDashboard\thermal-reader-7\NexSensorReader.exe'
                     if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {throw 'Standalone thermal reader is not installed'}
                     $start=[Diagnostics.ProcessStartInfo]::new()
                     $start.FileName=$exe;$start.WorkingDirectory=Split-Path -Parent $exe
@@ -5490,7 +5517,7 @@ namespace NexDash {
                     $start.RedirectStandardInput=$true;$start.RedirectStandardOutput=$true
                     $start.StandardOutputEncoding=[Text.Encoding]::UTF8
                     $readerProcess=[Diagnostics.Process]::Start($start)
-                    $domain.SetData('NexThermal6Process',$readerProcess)
+                    $domain.SetData('NexThermal7Process',$readerProcess)
                 }
                 $readerProcess.StandardInput.WriteLine('read');$readerProcess.StandardInput.Flush()
                 $pending=$readerProcess.StandardOutput.ReadLineAsync()
@@ -5502,12 +5529,12 @@ namespace NexDash {
                     AddThermal $sensor.Id $sensor.Name $sensor.Kind $sensor.Value
                 }
                 foreach ($note in @($snapshot.Diagnostics)) {if ($note) {$notes.Add([string]$note)}}
-                $thermalStatus='.NET 10 / LHM 0.9.6'
+                $thermalStatus='.NET 10 / LHM 0.9.7 preview'
             } catch {
                 $notes.Add('Reader: '+$_.Exception.Message)
                 $thermalStatus='Windows / NVIDIA (reader unavailable)'
                 try {if ($readerProcess) {if (-not $readerProcess.HasExited) {$readerProcess.Kill()};$readerProcess.Dispose()}} catch {}
-                $domain.SetData('NexThermal6Process',$null)
+                $domain.SetData('NexThermal7Process',$null)
             }
             $gpuIndex=0
             foreach ($nv in $nvidia) {
@@ -5659,7 +5686,7 @@ namespace NexDash {
                 $v=Ask 'Assign curve' @($p.Curves | ForEach-Object Name) @(0..($p.Curves.Count-1)|ForEach-Object {"$_"}) ([string]$channel.Curve)
                 if ($null -ne $v -and $v -match '^\d+$' -and [int]$v -lt $p.Curves.Count) {$channel.Curve=[int]$v;$s.ThermalCurve=[int]$v}
             }
-            'M' {$v=Ask 'Select mode' @('Curve','Fixed') @('Curve','Fixed') $channel.Mode;if ($v -in @('Curve','Fixed')) {$channel.Mode=$v}}
+            'M' {$v=Ask 'Select mode' @((NexL 'Curve'),(NexL 'Fixed preview')) @('Curve','Fixed') $channel.Mode;if ($v -in @('Curve','Fixed')) {$channel.Mode=$v}}
             'P' {$v=ThermalNumber 'Fixed percent' $channel.Percent 0 100;if ($null -ne $v) {$channel.Percent=[int][Math]::Round($v)}}
             'T' {$v=ThermalSelectSensor 'Temperature source' 'Temperature' $curve.Source;if ($v) {$curve.Source=$v.Id}}
             'R' {$v=ThermalSelectSensor 'Actual RPM sensor' 'Fan' $channel.Rpm;if ($v) {$channel.Rpm=$v.Id}}
@@ -5741,7 +5768,8 @@ function ThermalAutoSources {
             $fans=@($s.ThermalSensors | Where-Object Kind -eq 'Fan').Count
             $duties=@($s.ThermalSensors | Where-Object Kind -eq 'Control').Count
             $body.Add("$gray$(NexL 'Sensor source'): $provider$reset")
-            $body.Add("$gray$(NexL 'Detected RPM sensors'): $fans  |  $(NexL 'Detected duty sensors'): $duties$reset")
+            $body.Add("$gray$(NexL 'Click a fan to rename it or assign a curve.')$reset")
+            if (-not $isAdmin) {$body.Add("$pink$(NexL 'For sensor access: F8')$reset")}
             if ($fans -eq 0) {$body.Add("$gray$(NexL 'No RPM sensors available.')$reset")}
             $columns=[Math]::Max(1,[Math]::Min(6,[int][Math]::Floor(($width+3)/28)))
             $fanRows=if ($height -ge 27) {2} else {1}
@@ -5755,7 +5783,7 @@ function ThermalAutoSources {
                 $ch=$p.Channels[$i];$rpm=ThermalReading $ch.Rpm 'Fan';$duty=ThermalReading $ch.Duty 'Control';$target=ThermalTarget $ch
                 $mode=if ($ch.Mode -eq 'Fixed') {NexL 'Fixed preview'} elseif ([int]$ch.Curve -ge 0) {SafeText $p.Curves[[int]$ch.Curve].Name} else {NexL 'Not assigned'}
                 $actual=if (-not $ch.Rpm -and -not $ch.Duty) {NexL 'Not assigned'} else {"$(MonitorValue $rpm '{0:0}' ' RPM') / $(MonitorValue $duty '{0:0}' '%')"}
-                $cards+=@(@{Title=(SafeText $ch.Name);Key="fan:$i";Rows=@("$white$mode$reset","$green$actual$reset","$pink$(NexL 'Preview target'): $(MonitorValue $target '{0:0}' '%') ›$reset")})
+                $cards+=@(@{Title=(SafeText $ch.Name);Key="fan:$i";Rows=@("$green$actual$reset","$white$(NexL 'Curve'): $mode$reset","$pink$(NexL 'Edit') ›$reset")})
                 if ($cards.Count -eq $columns) {ThermalCards $body $bodyHits $cards $width;$cards=@()}
             }
             if ($cards.Count) {ThermalCards $body $bodyHits $cards $width}
@@ -5771,8 +5799,8 @@ function ThermalAutoSources {
             ThermalCards $body $bodyHits $cards $width
             ThermalButtonRow $body $bodyHits @(@{Label='[J] Add detected fan';Kind='thermal';Key='J'},@{Label='[K] New curve';Kind='thermal';Key='K'},@{Label='[I] Available sensors';Kind='thermal';Key='I'}) $width
             if ($pages -gt 1) {$body.Add("$gray$($s.ThermalPage+1) / $pages$reset")}
-            ThermalButtonRow $body $bodyHits @(@{Label='[L] Reset fan bindings';Kind='thermal';Key='L'}) $width
-            ThermalButtonRow $body $bodyHits @(@{Label='[‹] Previous page';Kind='thermal';Key='LeftArrow'},@{Label='[›] Next page';Kind='thermal';Key='RightArrow'},@{Label='[S] Save preview';Kind='thermal';Key='S'}) $width
+            if ($pages -gt 1) {ThermalButtonRow $body $bodyHits @(@{Label='[‹] Previous page';Kind='thermal';Key='LeftArrow'},@{Label='[›] Next page';Kind='thermal';Key='RightArrow'}) $width}
+            ThermalButtonRow $body $bodyHits @(@{Label='[L] Reset fan bindings';Kind='thermal';Key='L'},@{Label='[S] Save preview';Kind='thermal';Key='S'}) $width
             return
         }
         if ($s.ThermalScreen -eq 'Fan') {
@@ -5783,11 +5811,10 @@ function ThermalAutoSources {
             $items=@(
                 @{Key='N';Label='Channel name';Value=$c.Name}
                 @{Key='M';Label='Mode';Value=(NexL $c.Mode)}
-                @{Key='R';Label='Actual RPM sensor';Value=$(if ($c.Rpm) {$c.Rpm} else {NexL 'Not assigned'})}
-                @{Key='D';Label='Actual duty sensor';Value=$(if ($c.Duty) {$c.Duty} else {NexL 'Not assigned'})}
             )
             if ($c.Mode -eq 'Fixed') {$items+=@(@{Key='P';Label='Fixed percent';Value=("$($c.Percent)%")})}
             else {$assigned=if ([int]$c.Curve -ge 0) {$p.Curves[[int]$c.Curve].Name} else {NexL 'Not assigned'};$items+=@(@{Key='A';Label='Assign curve';Value=$assigned});if ([int]$c.Curve -ge 0) {$items+=@(@{Key='U';Label='Edit assigned curve';Value='›'})}}
+            $items+=@(@{Key='R';Label='Actual RPM sensor';Value=$(if ($c.Rpm) {NexL 'Connected'} else {NexL 'Not assigned'})},@{Key='D';Label='Actual duty sensor';Value=$(if ($c.Duty) {NexL 'Connected'} else {NexL 'Not assigned'})})
             foreach ($item in $items) {
                 $bodyHits[$body.Count]=@{Kind='thermal';Index=$item.Key}
                 $body.Add("$purple$(Fit (NexL $item.Label) 29) $white$(SafeText $item.Value)  ›$reset")
@@ -5926,7 +5953,8 @@ function ThermalAutoSources {
         $package=$cpuTemps | Where-Object Name -match 'Tctl|Package|CPU \(Tdie\)' | Select-Object -First 1
         $cpuHot=$cpuTemps | Where-Object Name -match 'hot\s*spot' | Select-Object -First 1
         $cpuRows+=MonitorField 'CPU package' (MonitorValue $package.Value '{0:0.0}' ' °C') $inner
-        $cpuRows+=MonitorField 'CPU hot spot' (MonitorValue $cpuHot.Value '{0:0.0}' ' °C') $inner
+        if ($cpuHot) {$cpuRows+=MonitorField 'CPU hot spot' (MonitorValue $cpuHot.Value '{0:0.0}' ' °C') $inner}
+        if (-not $package -and -not $isAdmin) {$cpuRows+="$gray$(NexL 'For sensor access: F8')$reset"}
         foreach ($v in @($cpuTemps | Where-Object Name -match 'CCD' | Select-Object -First 4)) {
             $cpuRows+=MonitorField (Fit $v.Name 18).TrimEnd() (MonitorValue $v.Value '{0:0.0}' ' °C') $inner
         }
@@ -5958,7 +5986,7 @@ function ThermalAutoSources {
         }
         $gpuMemory=$gpuTemps | Where-Object Name -match 'Memory Junction|Memory Temperature' | Select-Object -First 1
         if ($gpuMemory) {$gpuRows+=MonitorField 'GPU memory temperature' (MonitorValue $gpuMemory.Value '{0:0.0}' ' °C') $inner}
-        $hot=@($gpuTemps | Where-Object Name -match 'hot\s*spot')
+        $hot=@($gpuTemps | Where-Object Name -match '^GPU Hot\s*Spot$')
         if ($hot.Count) {
             foreach ($v in $hot) {
                 $device=($v.Id -split '/')[1..2] -join '/'
@@ -7329,10 +7357,10 @@ function ThermalAutoSources {
         }
         $rows=New-Object 'System.Collections.Generic.List[string]'; $hits=New-Object 'System.Collections.Generic.List[object]'
         $accentName=(NexL $prefs.Theme).ToUpperInvariant()
-        $header="$pink  $(SafeText (Get-NexName))   /   D A S H B O A R D   2.7.2 TEST 6.1   $purple / $accentName   $gray • $(Get-Date -Format 'HH:mm:ss')$reset"
+        $header="$pink  $(SafeText (Get-NexName))   /   D A S H B O A R D   2.7.2 TEST 7   $purple / $accentName   $gray • $(Get-Date -Format 'HH:mm:ss')$reset"
         $modules=@(NexHeaderModules)
         $headLen=Get-NexLogoWidth ([regex]::Replace($header,'\x1b\[[0-9;]*m',''))
-        $privLabel=if ($isAdmin) {'[F8] '+$(if ($prefs.Icons) {Icon 0xF132} else {'+'})+' ADMIN'} else {'[F8] '+$(if ($prefs.Icons) {Icon 0xF132} else {'+'})+' '+(NexL 'Admin')}
+        $privLabel=if ($isAdmin) {'[F8] '+(NexL 'Administrator active')} else {'[F8] '+(NexL 'Normal mode - elevate')}
         $privWidth=Get-NexLogoWidth $privLabel
         $headerLimit=$w-1-$privWidth-2
         $wantedWidth=0
@@ -7748,13 +7776,13 @@ function ThermalAutoSources {
             try { if ($s.Job -and $s.Worker -and -not $s.Job.IsCompleted) { $s.Worker.Stop() } } catch {}
             if ($s.Worker) { $s.Worker.Dispose() }
             try {
-                $thermalProcess=[AppDomain]::CurrentDomain.GetData('NexThermal6Process')
+                $thermalProcess=[AppDomain]::CurrentDomain.GetData('NexThermal7Process')
                 if ($thermalProcess) {
                     if (-not $thermalProcess.HasExited) {
                         $thermalProcess.StandardInput.WriteLine('quit');$thermalProcess.StandardInput.Flush()
                         if (-not $thermalProcess.WaitForExit(2000)) {$thermalProcess.Kill()}
                     }
-                    $thermalProcess.Dispose();[AppDomain]::CurrentDomain.SetData('NexThermal6Process',$null)
+                    $thermalProcess.Dispose();[AppDomain]::CurrentDomain.SetData('NexThermal7Process',$null)
                 }
             } catch {}
             if ($s.ReleaseProbeWorker) {try {if ($s.ReleaseProbeJob -and -not $s.ReleaseProbeJob.IsCompleted) {$s.ReleaseProbeWorker.Stop()}} catch {};try {$s.ReleaseProbeWorker.Dispose()} catch {}}
