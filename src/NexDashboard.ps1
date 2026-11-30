@@ -122,6 +122,11 @@ foreach ($nexTranslationEntry in $nexTranslationEntries) {
 $global:NexPersonalHelp=@{'L'='Changes the language of the Dashboard interface.';'N'='Changes your displayed name, not the Windows account.';'M'='Shows or hides @computer in the prompt and startup info.';'D'='Sets a custom computer alias without renaming Windows.';'H'='Changes the color palette of Dashboard and the terminal.';'X'='Sets your own accent color using a six-digit HEX code.';'B'='Shows a loading animation when the shell starts.';'C'='Clears visible output on return; command history is preserved.';'U'='Shows a loading animation when leaving Dashboard.';'F'='Displays hardware and software information at shell startup.';'J'='Reveals startup information line by line.';'V'='Selects the layout used for startup hardware information.';'K'='Edits the ASCII logo. Save an empty editor to restore the default.';'P'='Changes the appearance of the PowerShell command prompt.';'I'='Enables monochrome Nerd Font icons. A compatible font is required.';'Q'='Enables history-based suggestions when PSReadLine supports them.';'A'='Show horizontal separators between sidebar groups.';'O'='Repairs the Nerd Font installation and applies it to terminal profiles.';'Y'='Applies the selected palette to Windows Terminal profiles.';'E'='Shows a preview of the startup information.';'Z'='Changes individual native terminal colors.';'T'='Selects a Windows Terminal color scheme.';'S'='Exports portable personalization settings to a file.';'R'='Restores personalization from a configuration file.';'G'='Shows explanations in setting selection dialogs.'}
 $global:NexTerminalHelp=@{'G'='Selects the Windows Terminal profile to inspect.';'O'='Controls terminal opacity: 100 percent is fully opaque.';'A'='Toggles the acrylic blur effect where Windows supports it.';'C'='Changes the shape of the text cursor.';'J'='Opens the native Windows Terminal JSON settings file.';'R'='Reloads terminal settings from disk.'}
 $global:NexDialogHelp=@{'Choose language'='Changes the language of the Dashboard interface.';'Enter display name'='Changes your displayed name, not the Windows account.';'Enter computer alias'='Sets a custom computer alias without renaming Windows.';'Choose theme'='Changes the color palette of Dashboard and the terminal.';'RGB HEX (#RRGGBB)'='Sets your own accent color using a six-digit HEX code.';'Choose fetch preset'='Selects the layout used for startup hardware information.';'Choose prompt style'='Changes the appearance of the PowerShell command prompt.';'Choose access type'='Labels your internet access type; it does not change networking.';'Opacity 0-100 (%)'='Controls terminal opacity: 100 percent is fully opaque.';'Choose cursor shape'='Changes the shape of the text cursor.';'Choose an existing color scheme'='Selects a Windows Terminal color scheme.';'Choose monitor columns'='Arrange the System Monitor cards. Click a card to show or hide it.';'Choose animation speed'='Speed changes loading and Fastfetch reveal. Preview does not restart the terminal.';'Choose power plan'='Select a Windows power plan. Balanced is recommended for most systems.';'Choose monitor card'='Select the card to move or show and hide.';'Choose loading animation'='Select the startup and return loading animation.'}
+# Additional TEST translations, without changing the existing dictionary.
+foreach ($nexThermalTranslation in ('[{"key":"Thermal Center","ru":"Охлаждение","de":"Kühlung"},{"key":"Fan curve preview","ru":"Предпросмотр кривых","de":"Lüfterkurven-Vorschau"},{"key":"Read only - no fan speeds are changed","ru":"Только чтение — обороты не изменяются","de":"Nur Lesen – keine Drehzahländerung"},{"key":"CPU package","ru":"Температура CPU","de":"CPU-Paket"},{"key":"CPU hot spot","ru":"Hot Spot CPU","de":"CPU-Hotspot"},{"key":"GPU hot spot","ru":"Hot Spot GPU","de":"GPU-Hotspot"},{"key":"GPU core temperature","ru":"Температура GPU","de":"GPU-Temperatur"},{"key":"Physical disk temperature","ru":"Температура диска","de":"Laufwerktemperatur"},{"key":"Channel","ru":"Вентилятор","de":"Lüfter"},{"key":"Curve","ru":"Кривая","de":"Kurve"},{"key":"Fixed","ru":"Фиксированный","de":"Fest"},{"key":"Choose channel","ru":"Выбрать вентилятор","de":"Lüfter auswählen"},{"key":"Choose curve","ru":"Выбрать кривую","de":"Kurve auswählen"},{"key":"Temperature source","ru":"Источник температуры","de":"Temperaturquelle"},{"key":"Actual RPM sensor","ru":"Датчик оборотов RPM","de":"Drehzahlsensor RPM"},{"key":"Actual duty sensor","ru":"Датчик скорости %","de":"PWM-Messwert"},{"key":"Not assigned","ru":"Не назначен","de":"Nicht zugewiesen"},{"key":"Channel name","ru":"Название вентилятора","de":"Lüftername"},{"key":"Curve name","ru":"Название кривой","de":"Kurvenname"},{"key":"New channel","ru":"Новый вентилятор","de":"Neuer Lüfter"},{"key":"New curve","ru":"Новая кривая","de":"Neue Kurve"},{"key":"Fixed percent","ru":"Фиксированный процент","de":"Fester Prozentwert"},{"key":"Actual","ru":"Фактически","de":"Tatsächlich"},{"key":"Preview target","ru":"Расчётная скорость","de":"Vorschau-Ziel"},{"key":"Assign curve","ru":"Привязать кривую","de":"Kurve zuordnen"},{"key":"Mode","ru":"Режим","de":"Modus"},{"key":"Save preview","ru":"Сохранить предпросмотр","de":"Vorschau speichern"},{"key":"Drag pink points; green marker = live temperature","ru":"Перетаскивайте розовые точки; зелёная — текущая температура","de":"Rosa Punkte ziehen; grün = aktuelle Temperatur"},{"key":"No live thermal provider","ru":"Нет доступных датчиков охлаждения","de":"Keine Kühlsensoren verfügbar"},{"key":"Preview saved; hardware unchanged.","ru":"Предпросмотр сохранён; оборудование не изменено.","de":"Vorschau gespeichert; Hardware unverändert."},{"key":"Return to monitor","ru":"Вернуться к монитору","de":"Zurück zum Monitor"},{"key":"Enlarge terminal for the curve","ru":"Увеличьте терминал для графика","de":"Terminal für Kurve vergrößern"},{"key":"Temperature","ru":"Температура","de":"Temperatur"},{"key":"Select mode","ru":"Выберите режим","de":"Modus wählen"},{"key":"Select point","ru":"Выбрать точку","de":"Punkt auswählen"},{"key":"Edit point","ru":"Изменить точку","de":"Punkt bearbeiten"},{"key":"Point temperature","ru":"Температура точки","de":"Punkttemperatur"},{"key":"Point percent","ru":"Процент точки","de":"Punktprozent"}]' | ConvertFrom-Json)) {
+    $global:NexPublicDictionary[$nexThermalTranslation.key]=$nexThermalTranslation
+    $global:NexPublicDictionaryFallback[$nexThermalTranslation.key]=$nexThermalTranslation
+}
 function global:NexL([string]$text) {
     if ($global:NexPublicSettings.Language -eq 'en') {return $text}
     $entry=$null
@@ -132,6 +137,69 @@ function global:NexL([string]$text) {
     if ($text -match '^\[ (.+) \]$') {return ('[ '+(NexL $Matches[1])+' ]')}
     return $text
 }
+
+# NEX THERMAL TEST — read-only data and preview settings.
+function global:Get-NexThermalPreviewValue($points,[double]$temperature) {
+    if (@($points).Count -lt 2 -or [double]::IsNaN($temperature)) {return $null}
+    if ($temperature -le [double]$points[0].X) {return [double]$points[0].Y}
+    for ($i=1;$i -lt $points.Count;$i++) {
+        $a=$points[$i-1];$b=$points[$i]
+        if ($temperature -le [double]$b.X) {
+            $dx=[double]$b.X-[double]$a.X
+            if ($dx -le 0) {return $null}
+            return ([double]$a.Y+([double]$b.Y-[double]$a.Y)*($temperature-[double]$a.X)/$dx)
+        }
+    }
+    return [double]$points[-1].Y
+}
+function global:New-NexThermalCurve([string]$name) {
+    [pscustomobject]@{Name=$name;Source='';Points=@(
+        [pscustomobject]@{X=0;Y=40};[pscustomobject]@{X=40;Y=40};[pscustomobject]@{X=65;Y=65};[pscustomobject]@{X=85;Y=100};[pscustomobject]@{X=110;Y=100}
+    )}
+}
+function global:Test-NexThermalProfile($p) {
+    try {
+        if (-not $p -or @($p.Curves).Count -lt 1 -or @($p.Curves).Count -gt 30 -or @($p.Channels).Count -lt 1 -or @($p.Channels).Count -gt 64) {return $false}
+        foreach ($curve in $p.Curves) {
+            if ([string]::IsNullOrWhiteSpace($curve.Name) -or ([string]$curve.Name).Length -gt 60 -or @($curve.Points).Count -lt 2 -or @($curve.Points).Count -gt 30) {return $false}
+            $prev=-1.0
+            foreach ($pt in $curve.Points) {
+                if ($null -eq $pt.X -or $null -eq $pt.Y) {return $false}
+                $x=[double]$pt.X;$y=[double]$pt.Y
+                if ([double]::IsNaN($x) -or [double]::IsNaN($y) -or $x -lt 0 -or $x -gt 110 -or $x -le $prev -or $y -lt 0 -or $y -gt 100) {return $false}
+                $prev=$x
+            }
+        }
+        foreach ($c in $p.Channels) {
+            if ([string]::IsNullOrWhiteSpace($c.Name) -or ([string]$c.Name).Length -gt 60 -or [int]$c.Curve -lt 0 -or [int]$c.Curve -ge $p.Curves.Count -or [double]$c.Percent -lt 0 -or [double]$c.Percent -gt 100 -or $c.Mode -notin @('Curve','Fixed')) {return $false}
+        }
+        return $true
+    } catch {return $false}
+}
+function global:Get-NexThermalProfile {
+    $file=Join-Path $env:LOCALAPPDATA 'NexDashboard\thermal-preview.json'
+    try {
+        if ((Test-Path -LiteralPath $file -PathType Leaf) -and (Get-Item -LiteralPath $file).Length -lt 1MB) {
+            $p=[IO.File]::ReadAllText($file)|ConvertFrom-Json
+            if (Test-NexThermalProfile $p) {return $p}
+        }
+    } catch {}
+    return [pscustomobject]@{Curves=@((New-NexThermalCurve 'CPU preview'),(New-NexThermalCurve 'GPU preview'));Channels=@(
+        [pscustomobject]@{Name='Fan 1';Mode='Curve';Curve=0;Percent=50;Rpm='';Duty=''}
+        [pscustomobject]@{Name='Fan 2';Mode='Curve';Curve=1;Percent=50;Rpm='';Duty=''}
+    )}
+}
+function global:Save-NexThermalProfile($p) {
+    if (-not (Test-NexThermalProfile $p)) {throw 'Invalid thermal preview profile.'}
+    $file=Join-Path $env:LOCALAPPDATA 'NexDashboard\thermal-preview.json'
+    $null=New-Item -ItemType Directory -Path (Split-Path -Parent $file) -Force
+    $temp=$file+'.'+[guid]::NewGuid().ToString('N')+'.tmp'
+    try {
+        [IO.File]::WriteAllText($temp,($p|ConvertTo-Json -Depth 10),[Text.UTF8Encoding]::new($true))
+        if (Test-Path -LiteralPath $file) {[IO.File]::Replace($temp,$file,$null)} else {[IO.File]::Move($temp,$file)}
+    } finally {if (Test-Path -LiteralPath $temp) {Remove-Item -LiteralPath $temp -Force -ErrorAction SilentlyContinue}}
+}
+
 function global:Normalize-NexLogo([string]$text) {
     if ([string]::IsNullOrWhiteSpace($text)) {return ''}
     $text=$text.Replace("`r`n","`n").Replace("`r","`n").Replace("`t",'    ')
@@ -1963,6 +2031,7 @@ function global:Invoke-NexDashboard {
     $visual = @{}
     $s.AnimAt=0L
     $s.MonitorPos=0; $s.MonitorMax=0; $s.MonitorNetPrev=@{}; $s.MonitorHistoryCPU=@(); $s.MonitorHistoryGPU=@()
+    $s.ThermalView=$false;$s.ThermalProfile=$null;$s.ThermalChannel=0;$s.ThermalCurve=0;$s.ThermalGrab=-1;$s.ThermalPlot=$null
     $s.MonitorDown=$null; $s.MonitorUp=$null; $s.ProcMemoryTotal=$null
     if ($StartPage -eq 1) { $s.Focus='body' }
     $s.NetWindow=8000L
@@ -2302,6 +2371,16 @@ namespace NexDash {
                 }
                 if ($r.Type -eq 2 -and $r.Flags -in @(0,1,2)) {
                     $mx=[int]$r.X-[Console]::WindowLeft;$my=[int]$r.Y-[Console]::WindowTop
+                    if ($s.AllowDrag -and $s.Page -eq 1 -and $s.ThermalView -and $s.Focus -eq 'body' -and $s.ThermalPlot) {
+                        if ($s.ThermalGrab -ge 0) {
+                            if (-not ($r.Buttons -band 1)) {return @{Key='ThermalDrop';X=$mx;Y=$my}}
+                            return @{Key='ThermalMove';X=$mx;Y=$my}
+                        }
+                        if ($r.Flags -in @(0,2) -and ($r.Buttons -band 1)) {
+                            $pt=$s.ThermalPlot.Points | Where-Object {$_.X -eq $mx -and $_.Y -eq $my} | Select-Object -First 1
+                            if ($pt) {return @{Key='ThermalGrab';Index=$pt.I;X=$mx;Y=$my}}
+                        }
+                    }
                     if ($s.DragCard) {
                         if (-not ($r.Buttons -band 1)) {return @{Key='CardDrop';X=$mx;Y=$my}}
                         if ($mx -ne $s.DragX -or $my -ne $s.DragY -or $pendingMove) {$pendingMove=@{Key='CardMove';X=$mx;Y=$my}}
@@ -2584,6 +2663,7 @@ namespace NexDash {
         return ((Ask $title @('Continue','Cancel') @('continue','cancel') 'continue' $helpKey) -eq 'continue')
     }
     function ChoosePage([int]$i) {
+        if ($i -ne 1) {$s.ThermalView=$false;$s.ThermalGrab=-1;$s.ThermalPlot=$null}
         if ($i -ne 14) {$s.OnlineRequested=$false;$s.OnlineReady=$false}
         if ($s.Page -eq 3 -and $i -ne 3 -and $s.SpeedProc) { StopSpeedTest }
         if ($i -eq 3 -and $s.Page -ne 3) { $s.SpeedPath=Get-NexSpeedtest; $s.NetPrev=@{}; $s.NetAt=0L; $s.NetReady=$false; $s.NetRows=@(); $s.NetTime.Clear(); $s.NetHist.Clear(); $s.NetUpHist.Clear(); $s.NetChartKey=''; $s.NetFast=$false; $s.FastDisabled=$false; $s.NetAdapters=@(); $s.FastPrev=@{}; $s.FastAt=0L; foreach ($id in @($visual.Keys)) { if ($id -like 'net-*') { $visual.Remove($id) } } }
@@ -5228,7 +5308,7 @@ namespace NexDash {
         $os=Get-CimInstance Win32_OperatingSystem -ErrorAction Stop
         $cpu=Get-CimInstance Win32_PerfFormattedData_Counters_ProcessorInformation -Filter "Name='_Total'" -ErrorAction Stop
         $gpuLoad=$null; $cpuName=''; $cores=$null; $threads=$null; $cpuClock=$null
-        $gpuNames=@(); $disks=@(); $nvidia=@(); $netCounters=@(); $processCount=$null
+        $gpuNames=@(); $disks=@(); $nvidia=@(); $netCounters=@(); $processCount=$null;$thermal=@()
         function ReadNumber($v) {
             $n=0.0
             if ([double]::TryParse(([string]$v).Trim(),[Globalization.NumberStyles]::Float,[Globalization.CultureInfo]::InvariantCulture,[ref]$n) -and -not [double]::IsNaN($n) -and -not [double]::IsInfinity($n)) {return $n}
@@ -5262,6 +5342,68 @@ namespace NexDash {
                     }
                 }
             } catch {}
+
+            # Read-only sensors. Use a provider only if it is already running.
+            $thermalList=New-Object 'System.Collections.Generic.List[object]'
+            function AddThermal($id,$name,$kind,$raw) {
+                $id=[string]$id;$kind=[string]$kind
+                if (-not $id -or $kind -notin @('Temperature','Fan','Control')) {return}
+                $value=$null
+                if ($null -ne $raw -and ([string]$raw).Trim() -match '^([-+]?\d+(?:[.,]\d+)?)\s*(?:°?\s*C|RPM|%)?\s*$') {
+                    $value=ReadNumber ($Matches[1].Replace(',','.'))
+                }
+                if ($null -eq $value) {return}
+                if (($kind -eq 'Temperature' -and ($value -lt -50 -or $value -gt 160)) -or ($kind -eq 'Fan' -and ($value -lt 0 -or $value -gt 50000)) -or ($kind -eq 'Control' -and ($value -lt 0 -or $value -gt 100))) {return}
+                if (-not @($thermalList | Where-Object Id -eq $id).Count) {$thermalList.Add([pscustomobject]@{Id=$id;Name=[string]$name;Kind=$kind;Value=[double]$value})}
+            }
+            try {
+                foreach ($sensor in @(Get-CimInstance -Namespace root/LibreHardwareMonitor -ClassName Sensor -OperationTimeoutSec 2 -ErrorAction Stop)) {
+                    AddThermal $sensor.Identifier $sensor.Name $sensor.SensorType $sensor.Value
+                }
+            } catch {}
+            if (-not $thermalList.Count) {
+                function WalkThermal($node,[int]$depth) {
+                    if ($null -eq $node -or $depth -gt 50 -or $thermalList.Count -gt 2000) {return}
+                    $id=[string]$node.SensorId
+                    if ($id) {
+                        $kind=if ($id -match '/temperature/') {'Temperature'} elseif ($id -match '/fan/') {'Fan'} elseif ($id -match '/control/') {'Control'} else {''}
+                        $raw=if ($null -ne $node.RawValue) {$node.RawValue} else {$node.Value}
+                        AddThermal $id $node.Text $kind $raw
+                    }
+                    foreach ($child in @($node.Children)) {WalkThermal $child ($depth+1)}
+                }
+                try {
+                    $req=[Net.HttpWebRequest][Net.WebRequest]::Create('http://127.0.0.1:8085/data.json')
+                    $req.Proxy=$null;$req.AllowAutoRedirect=$false;$req.Timeout=1500;$req.ReadWriteTimeout=1500
+                    $response=$null;$reader=$null
+                    try {
+                        $response=$req.GetResponse()
+                        if ($response.ContentLength -gt 2MB) {throw 'Sensor response too large'}
+                        $reader=[IO.StreamReader]::new($response.GetResponseStream())
+                        $buffer=New-Object char[] 4096;$json=[Text.StringBuilder]::new()
+                        while (($count=$reader.Read($buffer,0,$buffer.Length)) -gt 0) {
+                            if ($json.Length+$count -gt 2MB) {throw 'Sensor response too large'}
+                            $null=$json.Append($buffer,0,$count)
+                        }
+                        WalkThermal ($json.ToString()|ConvertFrom-Json) 0
+                    } finally {if ($reader) {$reader.Dispose()};if ($response) {$response.Dispose()}}
+                } catch {}
+            }
+            $gpuIndex=0
+            foreach ($nv in $nvidia) {
+                AddThermal "/nvidia-smi/$gpuIndex/temperature/0" ($nv.Name+' core') 'Temperature' $nv.Temp
+                AddThermal "/nvidia-smi/$gpuIndex/control/0" ($nv.Name+' fan duty') 'Control' $nv.Fan
+                $gpuIndex++
+            }
+            if (-not @($thermalList | Where-Object {$_.Id -match '^/(nvme|ssd|hdd|storage)/' -and $_.Kind -eq 'Temperature'}).Count) {
+                try {
+                    foreach ($disk in @(Get-CimInstance -Namespace root/Microsoft/Windows/Storage -ClassName MSFT_StorageReliabilityCounter -OperationTimeoutSec 2 -ErrorAction Stop)) {
+                        if ($null -ne $disk.Temperature -and $disk.Temperature -gt 0) {AddThermal ("/windows-storage/"+$disk.DeviceId+"/temperature/0") ('Disk '+$disk.DeviceId) 'Temperature' $disk.Temperature}
+                    }
+                } catch {}
+            }
+            $thermal=@($thermalList.ToArray())
+
             try {
                 foreach ($a in @(Get-NetAdapter -Physical -ErrorAction Stop | Where-Object Status -eq 'Up')) {
                     $stat=Get-NetAdapterStatistics -Name $a.Name -ErrorAction SilentlyContinue
@@ -5269,8 +5411,137 @@ namespace NexDash {
                 }
             } catch {}
         }
-        [pscustomobject]@{CPU=[Math]::Max(0,[Math]::Min(100,[double]$cpu.PercentProcessorTime));Nvidia=$nvidia;GPU=$gpuLoad;CpuName=$cpuName;Cores=$cores;Threads=$threads;CpuClock=$cpuClock;GpuNames=$gpuNames;Disks=$disks;NetCounters=$netCounters;ProcessCount=$processCount;RAM=100*(1-$os.FreePhysicalMemory/$os.TotalVisibleMemorySize);Used=($os.TotalVisibleMemorySize-$os.FreePhysicalMemory)/1MB;Total=$os.TotalVisibleMemorySize/1MB;Boot=$os.LastBootUpTime}
+        [pscustomobject]@{CPU=[Math]::Max(0,[Math]::Min(100,[double]$cpu.PercentProcessorTime));Nvidia=$nvidia;ThermalSensors=$thermal;GPU=$gpuLoad;CpuName=$cpuName;Cores=$cores;Threads=$threads;CpuClock=$cpuClock;GpuNames=$gpuNames;Disks=$disks;NetCounters=$netCounters;ProcessCount=$processCount;RAM=100*(1-$os.FreePhysicalMemory/$os.TotalVisibleMemorySize);Used=($os.TotalVisibleMemorySize-$os.FreePhysicalMemory)/1MB;Total=$os.TotalVisibleMemorySize/1MB;Boot=$os.LastBootUpTime}
     }
+
+    # Preview editor stays in the existing monitor page, reusing native mouse input.
+    function ThermalOpen {
+        if (-not $s.ThermalProfile) {$s.ThermalProfile=Get-NexThermalProfile}
+        $s.ThermalView=$true;$s.ThermalGrab=-1;$s.ThermalPlot=$null;$s.Focus='body';ResetDraw
+    }
+    function ThermalReading([string]$id,[string]$kind) {
+        if (-not $id -or -not $s.LastOverview) {return $null}
+        $v=$s.LastOverview.ThermalSensors | Where-Object {$_.Id -eq $id -and $_.Kind -eq $kind} | Select-Object -First 1
+        if ($v) {return [double]$v.Value};return $null
+    }
+    function ThermalSelectSensor($title,$kind,$current) {
+        $rows=@($s.LastOverview.ThermalSensors | Where-Object Kind -eq $kind)
+        $labels=@((NexL 'Not assigned'));$ids=@('__none')
+        foreach ($v in $rows) {$labels+=@((SafeText ($v.Name+' | '+$v.Id)));$ids+=@([string]$v.Id)}
+        $v=Ask $title $labels $ids $current
+        if ($v -eq '__none') {return [pscustomobject]@{Id=''}}
+        if ($v -and $v -in $ids) {return [pscustomobject]@{Id=$v}}
+        return $null
+    }
+    function ThermalNumber($title,[double]$initial,[double]$min,[double]$max) {
+        $v=Ask $title -initialText ([string]$initial)
+        $n=0.0
+        if ($null -ne $v -and [double]::TryParse(([string]$v).Replace(',','.'),[Globalization.NumberStyles]::Float,[Globalization.CultureInfo]::InvariantCulture,[ref]$n) -and -not [double]::IsNaN($n) -and $n -ge $min -and $n -le $max) {return $n}
+        return $null
+    }
+    function ThermalAction($key) {
+        $s.ThermalGrab=-1;$s.ThermalPlot=$null
+        $p=$s.ThermalProfile;$channel=$p.Channels[$s.ThermalChannel];$curve=$p.Curves[$s.ThermalCurve]
+        switch ($key) {
+            'Escape' {$s.ThermalView=$false;ResetDraw;return}
+            'C' {
+                $v=Ask 'Choose channel' @($p.Channels | ForEach-Object Name) @(0..($p.Channels.Count-1)|ForEach-Object {"$_"}) ([string]$s.ThermalChannel)
+                if ($null -ne $v -and $v -match '^\d+$' -and [int]$v -lt $p.Channels.Count) {$s.ThermalChannel=[int]$v;$s.ThermalCurve=[int]$p.Channels[$s.ThermalChannel].Curve}
+            }
+            'G' {
+                $v=Ask 'Choose curve' @($p.Curves | ForEach-Object Name) @(0..($p.Curves.Count-1)|ForEach-Object {"$_"}) ([string]$s.ThermalCurve)
+                if ($null -ne $v -and $v -match '^\d+$' -and [int]$v -lt $p.Curves.Count) {$s.ThermalCurve=[int]$v}
+            }
+            'A' {
+                $v=Ask 'Assign curve' @($p.Curves | ForEach-Object Name) @(0..($p.Curves.Count-1)|ForEach-Object {"$_"}) ([string]$channel.Curve)
+                if ($null -ne $v -and $v -match '^\d+$' -and [int]$v -lt $p.Curves.Count) {$channel.Curve=[int]$v;$s.ThermalCurve=[int]$v}
+            }
+            'M' {$v=Ask 'Select mode' @('Curve','Fixed') @('Curve','Fixed') $channel.Mode;if ($v -in @('Curve','Fixed')) {$channel.Mode=$v}}
+            'P' {$v=ThermalNumber 'Fixed percent' $channel.Percent 0 100;if ($null -ne $v) {$channel.Percent=[int][Math]::Round($v)}}
+            'T' {$v=ThermalSelectSensor 'Temperature source' 'Temperature' $curve.Source;if ($v) {$curve.Source=$v.Id}}
+            'R' {$v=ThermalSelectSensor 'Actual RPM sensor' 'Fan' $channel.Rpm;if ($v) {$channel.Rpm=$v.Id}}
+            'D' {$v=ThermalSelectSensor 'Actual duty sensor' 'Control' $channel.Duty;if ($v) {$channel.Duty=$v.Id}}
+            'N' {$v=Ask 'Channel name' -initialText $channel.Name;if ($v -and $v.Length -le 60) {$channel.Name=SafeText $v}}
+            'H' {$v=Ask 'Curve name' -initialText $curve.Name;if ($v -and $v.Length -le 60) {$curve.Name=SafeText $v}}
+            'J' {if ($p.Channels.Count -lt 64) {$p.Channels=@($p.Channels)+@([pscustomobject]@{Name=('Fan '+($p.Channels.Count+1));Mode='Curve';Curve=$s.ThermalCurve;Percent=50;Rpm='';Duty='' });$s.ThermalChannel=$p.Channels.Count-1}}
+            'K' {if ($p.Curves.Count -lt 30) {$p.Curves=@($p.Curves)+@((New-NexThermalCurve ('Curve '+($p.Curves.Count+1))));$s.ThermalCurve=$p.Curves.Count-1}}
+            'E' {
+                $labels=@($curve.Points | ForEach-Object {"$($_.X) °C / $($_.Y) %"})
+                $v=Ask 'Select point' $labels @(0..($labels.Count-1)|ForEach-Object {"$_"}) '0'
+                if ($null -ne $v -and $v -match '^\d+$' -and [int]$v -lt $labels.Count) {
+                    $i=[int]$v;$lo=if ($i -eq 0) {0} else {[double]$curve.Points[$i-1].X+1};$hi=if ($i -eq $labels.Count-1) {110} else {[double]$curve.Points[$i+1].X-1}
+                    if ($lo -le $hi) {
+                        $x=ThermalNumber 'Point temperature' $curve.Points[$i].X $lo $hi
+                        if ($null -ne $x) {$y=ThermalNumber 'Point percent' $curve.Points[$i].Y 0 100;if ($null -ne $y) {$curve.Points[$i].X=$x;$curve.Points[$i].Y=$y}}
+                    }
+                }
+            }
+            'S' {Save-NexThermalProfile $p;Notice 'Preview saved; hardware unchanged.'}
+        }
+        ResetDraw
+    }
+    function ThermalMove($event) {
+        if ($s.ThermalGrab -lt 0 -or -not $s.ThermalPlot) {return}
+        $points=$s.ThermalProfile.Curves[$s.ThermalCurve].Points;$i=$s.ThermalGrab;$plot=$s.ThermalPlot
+        if ($i -ge $points.Count) {return}
+        $lo=if ($i -eq 0) {0} else {[double]$points[$i-1].X+1}
+        $hi=if ($i -eq $points.Count-1) {110} else {[double]$points[$i+1].X-1}
+        if ($lo -gt $hi) {return}
+        $x=[Math]::Round(110.0*($event.X-$plot.X)/($plot.W-1));$y=[Math]::Round(100.0*(1.0-($event.Y-$plot.Y)/($plot.H-1)))
+        $points[$i].X=[Math]::Max($lo,[Math]::Min($hi,$x));$points[$i].Y=[Math]::Max(0,[Math]::Min(100,$y));$s.Need=$true
+    }
+    function RenderThermal($body,$bodyHits,[int]$width,[int]$height) {
+        $s.ThermalPlot=$null
+        $p=$s.ThermalProfile;$c=$p.Channels[$s.ThermalChannel];$curve=$p.Curves[$s.ThermalCurve]
+        $actualRpm=ThermalReading $c.Rpm 'Fan';$actualDuty=ThermalReading $c.Duty 'Control';$temp=ThermalReading $curve.Source 'Temperature'
+        $assigned=$p.Curves[[int]$c.Curve];$assignedTemp=ThermalReading $assigned.Source 'Temperature'
+        $target=if ($c.Mode -eq 'Fixed') {$c.Percent} elseif ($null -ne $assignedTemp) {Get-NexThermalPreviewValue $assigned.Points $assignedTemp} else {$null}
+        $body.Add("$pink$(NexL 'Thermal Center')   TEST   |   $gray$(NexL 'Read only - no fan speeds are changed')$reset")
+        $body.Add("$white$(NexL 'Channel'): $(SafeText $c.Name)   |   $(NexL 'Mode'): $(NexL $c.Mode)   |   $(NexL 'Curve'): $(SafeText $assigned.Name)$reset")
+        $body.Add("$green$(NexL 'Actual'): $(MonitorValue $actualRpm '{0:0}' ' RPM') / $(MonitorValue $actualDuty '{0:0}' '%')   $pink$(NexL 'Preview target'): $(MonitorValue $target '{0:0}' '%')$reset")
+        $body.Add("$purple$(NexL 'Curve'): $(SafeText $curve.Name)   |   $white$(MonitorValue $temp '{0:0.0}' ' °C')$reset")
+        $body.Add("$gray$(NexL 'Drag pink points; green marker = live temperature')$reset")
+        if ($height -lt 20) {$body.Add("$gray$(NexL 'Enlarge terminal for the curve')$reset");return}
+        $gw=[Math]::Min(86,[Math]::Max(25,$width-9));$gh=[Math]::Min(15,[Math]::Max(7,$height-16))
+        $plot=@{X=8;Y=($body.Count+4);W=$gw;H=$gh;Points=@()}
+        for ($i=0;$i -lt $curve.Points.Count;$i++) {
+            $pt=$curve.Points[$i];$px=[int][Math]::Round([double]$pt.X*($gw-1)/110.0);$py=[int][Math]::Round((100.0-[double]$pt.Y)*($gh-1)/100.0)
+            $plot.Points+=@(@{I=$i;X=($plot.X+$px);Y=($plot.Y+$py)})
+        }
+        $liveX=-1;$liveY=-1
+        if ($null -ne $temp -and $temp -ge 0 -and $temp -le 110) {
+            $liveX=[int][Math]::Round($temp*($gw-1)/110.0)
+            $liveY=[int][Math]::Round((100.0-(Get-NexThermalPreviewValue $curve.Points $temp))*($gh-1)/100.0)
+        }
+        for ($yy=0;$yy -lt $gh;$yy++) {
+            $label=('{0,3}% │' -f [int][Math]::Round(100.0*(1.0-$yy/($gh-1))))
+            $line="$gray$label$reset"
+            for ($xx=0;$xx -lt $gw;$xx++) {
+                $yyCurve=[int][Math]::Round((100.0-(Get-NexThermalPreviewValue $curve.Points (110.0*$xx/($gw-1))))*($gh-1)/100.0)
+                $point=$plot.Points | Where-Object {$_.X -eq ($plot.X+$xx) -and $_.Y -eq ($plot.Y+$yy)} | Select-Object -First 1
+                if ($xx -eq $liveX -and $yy -eq $liveY) {$line+="$green●$reset"}
+                elseif ($point) {$line+="$pink●$reset"}
+                elseif ($yy -eq $yyCurve) {$line+="$purple•$reset"}
+                elseif ($yy -eq $gh-1) {$line+="$muted─$reset"}
+                elseif ($xx -eq $liveX) {$line+="$green│$reset"}
+                elseif ($xx%[Math]::Max(1,[int]($gw/5)) -eq 0 -or $yy%3 -eq 0) {$line+="$muted·$reset"}
+                else {$line+=' '}
+            }
+            $body.Add($line)
+        }
+        $s.ThermalPlot=$plot
+        $axis='      0'+(' '*[Math]::Max(1,$gw-9))+'110 °C';$body.Add("$gray$axis$reset")
+        foreach ($buttons in @(
+            @(@{Label='[C] Choose channel';Kind='thermal';Key='C'},@{Label='[G] Choose curve';Kind='thermal';Key='G'},@{Label='[A] Assign curve';Kind='thermal';Key='A'}),
+            @(@{Label='[M] Mode';Kind='thermal';Key='M'},@{Label='[P] Fixed percent';Kind='thermal';Key='P'},@{Label='[T] Temperature source';Kind='thermal';Key='T'}),
+            @(@{Label='[R] Actual RPM sensor';Kind='thermal';Key='R'},@{Label='[D] Actual duty sensor';Kind='thermal';Key='D'},@{Label='[E] Edit point';Kind='thermal';Key='E'}),
+            @(@{Label='[N] Channel name';Kind='thermal';Key='N'},@{Label='[H] Curve name';Kind='thermal';Key='H'},@{Label='[J] New channel';Kind='thermal';Key='J'}),
+            @(@{Label='[K] New curve';Kind='thermal';Key='K'},@{Label='[S] Save preview';Kind='thermal';Key='S'},@{Label='[Esc] Return to monitor';Kind='thermal';Key='Escape'})
+        )) {
+            $b=Buttons $buttons $width;$bodyHits[$body.Count]=$b;$body.Add($b.Text)
+        }
+    }
+
     function MonitorValue($value,[string]$format,[string]$unit) {
         if ($null -eq $value) { return '—' }
         return (($format -f $value)+$unit)
@@ -5333,6 +5604,17 @@ namespace NexDash {
             (MonitorField 'Cores / threads' ("$($d.Cores) / $($d.Threads)") $inner)
             (MonitorField 'Reported clock' (MonitorValue $d.CpuClock '{0:0}' ' MHz') $inner)
         )
+
+        $temperatures=@($d.ThermalSensors | Where-Object Kind -eq 'Temperature')
+        $cpuTemps=@($temperatures | Where-Object {$_.Id -match '^/(amdcpu|intelcpu|cpu)/'})
+        $package=$cpuTemps | Where-Object Name -match 'Tctl|Package' | Select-Object -First 1
+        $cpuHot=$cpuTemps | Where-Object Name -match 'hot\s*spot' | Select-Object -First 1
+        $cpuRows+=MonitorField 'CPU package' (MonitorValue $package.Value '{0:0.0}' ' °C') $inner
+        $cpuRows+=MonitorField 'CPU hot spot' (MonitorValue $cpuHot.Value '{0:0.0}' ' °C') $inner
+        foreach ($v in @($cpuTemps | Where-Object Name -match 'CCD' | Select-Object -First 4)) {
+            $cpuRows+=MonitorField (Fit $v.Name 18).TrimEnd() (MonitorValue $v.Value '{0:0.0}' ' °C') $inner
+        }
+
         $gpuRows=@()
         foreach ($name in @($d.GpuNames)) {$gpuRows+="$(NexAnsi (Get-NexVendorColor $name $palette[4]))$(Fit $name $inner)$reset"}
         if (-not $gpuRows.Count) {$gpuRows+= "$gray$(NexL 'Not detected')$reset"}
@@ -5353,6 +5635,19 @@ namespace NexDash {
                 $gpuRows+=MonitorField 'Fans' (MonitorValue $nv.Fan '{0:0}' ' %') $inner
             }
         } else {$gpuRows+="$gray$(NexL 'GPU telemetry unavailable')$reset"}
+        $gpuTemps=@($temperatures | Where-Object {$_.Id -match '^/gpu'})
+        if (-not $nv) {
+            $coreTemp=$gpuTemps | Where-Object Name -match 'core' | Select-Object -First 1
+            $gpuRows+=MonitorField 'GPU core temperature' (MonitorValue $coreTemp.Value '{0:0.0}' ' °C') $inner
+        }
+        $hot=@($gpuTemps | Where-Object Name -match 'hot\s*spot')
+        if ($hot.Count) {
+            foreach ($v in $hot) {
+                $device=($v.Id -split '/')[1..2] -join '/'
+                $gpuRows+=MonitorField 'GPU hot spot' (MonitorValue $v.Value '{0:0.0}' ' °C') $inner
+                if ($hot.Count -gt 1) {$gpuRows+="$gray$(Fit $device $inner)$reset"}
+            }
+        } else {$gpuRows+=MonitorField 'GPU hot spot' (MonitorValue $null '{0:0.0}' ' °C') $inner}
         $memRows=@(
             (MonitorRow 'RAM' $ramUi $inner $palette[0])
             (MonitorField 'Memory' ('{0:0.0} / {1:0.0} GiB' -f (SmoothNumber 'monitor-used' $(if ($null -ne $s.LiveUsed) {$s.LiveUsed} else {$d.Used}) 0.18),$d.Total) $inner)
@@ -5371,6 +5666,13 @@ namespace NexDash {
             }
         }
         if (-not $diskRows.Count) {$diskRows+="$gray$(NexL 'No storage data')$reset"}
+        $physicalTemps=@($temperatures | Where-Object {$_.Id -match '^/(nvme|ssd|hdd|storage|windows-storage)/'})
+        $diskRows+="$gray$(NexL 'Physical disk temperature')$reset"
+        if ($physicalTemps.Count) {
+            foreach ($v in $physicalTemps) {
+                $diskRows+=MonitorField (Fit ($v.Id.TrimStart('/')+' '+$v.Name) 18).TrimEnd() (MonitorValue $v.Value '{0:0.0}' ' °C') $inner
+            }
+        } else {$diskRows+=MonitorField 'Temperature' (MonitorValue $null '{0:0.0}' ' °C') $inner}
         $dn=$null;$up=$null
         if ($null -ne $s.MonitorDown) {$dn=SmoothNumber 'monitor-down' $s.MonitorDown 0.25}
         if ($null -ne $s.MonitorUp) {$up=SmoothNumber 'monitor-up' $s.MonitorUp 0.25}
@@ -6294,9 +6596,15 @@ namespace NexDash {
                     if ($true) {$bodyHits[$body.Count]=@{Kind='nav';Index=17};$body.Add("$gray$(Icon 0xF009) $(NexL 'Home layout')$reset")}
                 }
                 1 {
+                    if ($s.ThermalView) {
+                        $heading=NexL 'Thermal Center'
+                        RenderThermal $body $bodyHits $rightWidth $maxBody
+                        $hint=(NexL 'Read only - no fan speeds are changed')+' | Esc'
+                        break
+                    }
                     if ($s.LastOverview) {
                         $content=@(MonitorLayout $s.LastOverview $rightWidth)
-                        $take=[Math]::Max(1,$maxBody-1)
+                        $take=[Math]::Max(1,$maxBody-2)
                         $s.MonitorMax=[Math]::Max(0,$content.Count-$take)
                         $s.MonitorPos=[Math]::Max(0,[Math]::Min($s.MonitorMax,$s.MonitorPos))
                         foreach ($target in $s.CardTargets) {if ($target.Row+$target.Height -gt $s.MonitorPos -and $target.Row -lt $s.MonitorPos+$take) {$s.DragTargets+=@(@{Y=($target.Row-$s.MonitorPos+4);EndY=[Math]::Min($take+3,$target.Row-$s.MonitorPos+3+$target.Height);X1=($target.X+2);X2=($target.X+2+$target.Width);Id=$target.Id})}}
@@ -6304,7 +6612,8 @@ namespace NexDash {
                         $note=if ($s.MonitorMax -gt 0) {" | $(NexL 'Scroll for more') ($($s.MonitorPos+1)/$($s.MonitorMax+1))"} else {''}
                         $body.Add("$green● $(NexL 'LIVE') $gray | $(NexL 'Smoothed display')$note$reset")
                     } else {$body.Add("$gray$(NexL 'Loading Windows counters...')$reset")}
-                    $hint=(NexL 'Drag card headers to reorder')+' | Up/Down | Tab | Esc'
+                    $bodyHits[$body.Count]=@{Kind='thermalOpen';Index='T'};$body.Add("$pink[T] $(NexL 'Thermal Center')  —  $(NexL 'Fan curve preview')$reset")
+                    $hint=(NexL 'Drag card headers to reorder')+' | T: '+(NexL 'Thermal Center')+' | Up/Down | Esc'
                 }
                 2 {
                     $body.Add("$green● $(NexL 'LIVE') $gray | $(NexL 'Sort'): $($s.ProcSort) | $(NexL 'Filter'): $(SafeText $s.ProcFilter)$reset")
@@ -6702,7 +7011,7 @@ namespace NexDash {
         }
         $rows=New-Object 'System.Collections.Generic.List[string]'; $hits=New-Object 'System.Collections.Generic.List[object]'
         $accentName=(NexL $prefs.Theme).ToUpperInvariant()
-        $header="$pink  $(SafeText (Get-NexName))   /   D A S H B O A R D   2.7.2   $purple / $accentName   $gray • $(Get-Date -Format 'HH:mm:ss')$reset"
+        $header="$pink  $(SafeText (Get-NexName))   /   D A S H B O A R D   2.7.2 TEST   $purple / $accentName   $gray • $(Get-Date -Format 'HH:mm:ss')$reset"
         $modules=@(NexHeaderModules)
         $headLen=Get-NexLogoWidth ([regex]::Replace($header,'\x1b\[[0-9;]*m',''))
         $privLabel=if ($isAdmin) {'[F8] '+$(if ($prefs.Icons) {Icon 0xF132} else {'+'})+' ADMIN'} else {'[F8] '+$(if ($prefs.Icons) {Icon 0xF132} else {'+'})+' '+(NexL 'Admin')}
@@ -6962,6 +7271,9 @@ namespace NexDash {
             $s.AllowDrag=$true;try {$event=InputEvent} finally {$s.AllowDrag=$false}
             if (-not $event) { Start-Sleep -Milliseconds 12; continue }
             $key=$event.Key; $s.Msg=''; $s.Need=$true
+            if ($key -eq 'ThermalGrab') {$s.ThermalGrab=[int]$event.Index;continue}
+            if ($key -eq 'ThermalMove') {ThermalMove $event;continue}
+            if ($key -eq 'ThermalDrop') {ThermalMove $event;$s.ThermalGrab=-1;continue}
             if ($key -eq 'CardGrab') {$s.DragCard=$event.Card;$s.DragOrder=$prefs.MonitorOrder;$s.DragMoved=$false;$s.DragOther='';$s.DragPulse='';$s.DragX=$event.X;$s.DragY=$event.Y;$s.DragViewX=[double]$event.X;$s.DragViewY=[double]$event.Y;$s.DragHover='';$s.DragRenderAt=0L;continue}
             if ($event.Ctrl -and $key -eq 'K') {try {SearchNexDashboard} catch {Notice $_.Exception.Message};continue}
             if ($event.Wheel -and -not $s.Preview) {
@@ -6978,6 +7290,8 @@ namespace NexDash {
                         elseif ($hit.Kind -eq 'previewBack') { $s.Preview=$null }
                         elseif ($hit.Kind -in @('processAction','networkAction','infoAction')) { $s.Focus='body'; $key=$hit.Index; $routed=$true }
                         elseif ($hit.Kind -eq 'nav') { $s.Preview=$null; ChoosePage $hit.Index }
+                        elseif ($hit.Kind -eq 'thermalOpen') {ThermalOpen}
+                        elseif ($hit.Kind -eq 'thermal') {$s.Focus='body';try {ThermalAction $hit.Index} catch {Notice $_.Exception.Message}}
                         elseif ($hit.Kind -eq 'fileCrumb') {$s.Focus='body';GoFolder $hit.Index}
                         elseif ($hit.Kind -eq 'fileParents') {
                             $s.Focus='body';$paths=[Collections.Generic.List[string]]::new();$dir=[IO.DirectoryInfo]::new($s.Folder)
@@ -7044,6 +7358,7 @@ namespace NexDash {
             }
             if ($key -eq 'Tab') { if ($s.Focus -eq 'nav') {$s.Focus='body'} else {$s.Focus='nav';$s.Nav=$s.Page}; continue }
             if ($key -eq 'Escape') {
+                if ($s.Page -eq 1 -and $s.ThermalView) {ThermalAction 'Escape';continue}
                 if ($s.Page -eq 0) { $running=$false }
                 else { ChoosePage 0; $s.Focus='nav' }
                 continue
@@ -7060,7 +7375,7 @@ namespace NexDash {
             try {
                 switch ($s.Page) {
                     0 { if ($key -in @('UpArrow','DownArrow','PageUp','PageDown')) {$s.HomePos=ScrollPos $key $s.HomePos ($s.HomeMax+1)} elseif ($key -eq 'Enter') { $s.Focus='nav' } elseif ($key -eq 'I') {SelectNexInstaller;if ($s.PendingInstaller) {$running=$false}} }
-                    1 { $s.MonitorPos=ScrollPos $key $s.MonitorPos ($s.MonitorMax+1) }
+                    1 { if ($s.ThermalView) {ThermalAction $key} elseif ($key -eq 'T') {ThermalOpen} else {$s.MonitorPos=ScrollPos $key $s.MonitorPos ($s.MonitorMax+1)} }
                     2 {
                         switch ($key) {
                             'C' { $s.ProcSort='CPU'; $s.ProcPos=0 }

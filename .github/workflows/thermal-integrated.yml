@@ -1,0 +1,36 @@
+name: Thermal integrated test
+'on':
+  push:
+    branches:
+      - 'test/thermal-integrated'
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parse and test Windows PowerShell
+        shell: powershell
+        run: ./tests/thermal-preview.ps1
+      - name: Parse and test PowerShell 7
+        shell: pwsh
+        run: ./tests/thermal-preview.ps1
+      - name: Package familiar test installer
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          New-Item -ItemType Directory -Path dist/src -Force | Out-Null
+          Copy-Item src/NexDashboard.ps1 dist/src/NexDashboard.ps1
+          $cmd=[IO.File]::ReadAllText((Join-Path $PWD 'installer\Install.cmd'))
+          $cmd=$cmd.Replace('%~dp0..\src\NexDashboard.ps1','%~dp0src\NexDashboard.ps1').Replace('2.7.2 - Setup','2.7.2 TEST - Setup').Replace('2.7.2 setup','2.7.2 TEST setup')
+          [IO.File]::WriteAllText((Join-Path $PWD 'dist\Install.cmd'),$cmd,[Text.Encoding]::ASCII)
+          $hash=(Get-FileHash dist/src/NexDashboard.ps1 -Algorithm SHA256).Hash
+          Set-Content -Path dist/SHA256.txt -Value "$hash  src/NexDashboard.ps1" -Encoding ASCII
+          Copy-Item test/thermal-integrated/README.md dist/README.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NEX-Dashboard-Thermal-TEST
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7

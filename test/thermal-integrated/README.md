@@ -1,0 +1,7 @@
+# NEX Dashboard 2.7.2 TEST — integrated thermal preview
+
+Experimental test branch, not a release. Extract the entire test artifact and use the familiar Install.cmd with your existing NEX installation. It is the existing repository installer, with the path adapted for this ZIP. It may ask for trust/confirmation and Windows security checks still apply. The test header says TEST; your existing installer backup mechanism remains. The stable release, main branch and website are unchanged.
+
+Open System Monitor, press T or click Thermal Center. CPU package, CPU hotspot (only if reported), GPU hotspot, CCD and physical disk temperatures are read-only; unavailable data is a dash. NVIDIA core telemetry remains as before. Hardware data depends on available native counters or an already-running local compatible LibreHardwareMonitor provider. The test does not enable servers, download drivers or change BIOS/fan settings. Physical-disk IDs are shown separately from drive letters.
+
+Curve preview uses the existing terminal UI and mouse. Select a channel, select/assign a curve, pick the temperature source, rename/add channels or curves, select fixed percentage, link actual read-only RPM/duty sensors, drag points or edit them with E, and save preview. Esc returns to the monitor. Green dot is the measured temperature mapped onto the selected curve; calculated targets never affect hardware. Existing Fan Control should remain in charge of cooling. Example curves are illustrative, not cooling recommendations. No physical hardware validation has been performed.
