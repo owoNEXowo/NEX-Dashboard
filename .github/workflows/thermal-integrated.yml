@@ -22,6 +22,14 @@ jobs:
           $ErrorActionPreference='Stop'
           New-Item -ItemType Directory -Path dist/src -Force | Out-Null
           Copy-Item src/NexDashboard.ps1 dist/src/NexDashboard.ps1
+          $provider='dist/src/thermal-provider.zip'
+          Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/releases/download/v0.9.6/LibreHardwareMonitor.zip' -OutFile $provider
+          if ((Get-FileHash $provider -Algorithm SHA256).Hash -ne '086d9f1b5a99e643edc2cfaaac16051685b551e4c5ac0b32a57c58c0e529c001') {throw 'Provider hash mismatch'}
+          Expand-Archive -LiteralPath $provider -DestinationPath provider-check
+          $dll=Get-ChildItem provider-check -Recurse -Filter LibreHardwareMonitorLib.dll -File | Select-Object -First 1
+          if (-not $dll) {throw 'Provider library missing'}
+          $asm=[Reflection.Assembly]::LoadFrom($dll.FullName)
+          if (-not $asm.GetType('LibreHardwareMonitor.Hardware.Computer')) {throw 'Provider type missing'}
           $cmd=[IO.File]::ReadAllText((Join-Path $PWD 'installer\Install.cmd'))
           $cmd=$cmd.Replace('%~dp0..\src\NexDashboard.ps1','%~dp0src\NexDashboard.ps1').Replace('2.7.2 - Setup','2.7.2 TEST - Setup').Replace('2.7.2 setup','2.7.2 TEST setup')
           [IO.File]::WriteAllText((Join-Path $PWD 'dist\Install.cmd'),$cmd,[Text.Encoding]::ASCII)
