@@ -25,3 +25,6 @@ if (-not (Test-NexThermalProfile $p)) {throw 'Valid profile rejected'}
 $c.Points[1].X=0
 if (Test-NexThermalProfile $p) {throw 'Invalid duplicate temperature accepted'}
 Write-Host 'Thermal preview tests passed.'
+
+$empty=[pscustomobject]@{Curves=@((New-NexThermalCurve 'empty'));Channels=@()}
+if (-not (Test-NexThermalProfile $empty)) {throw 'Empty fan selection must be valid'}
