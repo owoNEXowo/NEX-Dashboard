@@ -1,0 +1,26 @@
+name: Thermal preview tests
+'on':
+  push:
+    paths:
+      - 'test/thermal-center/**'
+      - '.github/workflows/thermal-preview.yml'
+  pull_request:
+    paths:
+      - 'test/thermal-center/**'
+      - '.github/workflows/thermal-preview.yml'
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parse PowerShell and compile/test curve logic
+        shell: powershell
+        run: |
+          Get-ChildItem test/thermal-center -Filter *.ps1 | ForEach-Object {
+            $tokens=$null; $errors=$null
+            $null=[System.Management.Automation.Language.Parser]::ParseFile($_.FullName,[ref]$tokens,[ref]$errors)
+            if ($errors.Count) { throw ($errors | Out-String) }
+          }
+          & .\test\thermal-center\Start-Thermal.ps1 -SelfTest
