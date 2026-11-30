@@ -82,12 +82,34 @@ Initialize-NexPublic
     $tokens=$null;$errors=$null
     $null=[Management.Automation.Language.Parser]::ParseInput($new,[ref]$tokens,[ref]$errors)
     if ($errors.Count) {throw 'Profile syntax validation failed. No scripts replaced.'}
-    # Optional bundled, pinned read-only telemetry library (no driver installation).
-    $providerZip=Join-Path $PSScriptRoot 'thermal-provider.zip'
-    if (Test-Path -LiteralPath $providerZip -PathType Leaf) {
-        if ((Get-FileHash -LiteralPath $providerZip -Algorithm SHA256).Hash -ne '086d9f1b5a99e643edc2cfaaac16051685b551e4c5ac0b32a57c58c0e529c001') {throw 'Thermal provider integrity check failed.'}
-        Copy-Item -LiteralPath $providerZip -Destination (Join-Path $stateDir 'thermal-provider.zip') -Force
-        Write-Host '[OK] Read-only thermal library included. No drivers installed.' -ForegroundColor Green
+    # TEST provider: bundled self-contained .NET 10 reader. No driver installation or elevation.
+    $readerSource=Join-Path $PSScriptRoot 'thermal-reader'
+    if (Test-Path -LiteralPath $readerSource -PathType Container) {
+        $manifest=Join-Path $readerSource 'SHA256.json'
+        $entries=@([IO.File]::ReadAllText($manifest)|ConvertFrom-Json)
+        if (-not $entries.Count -or $entries.Count -gt 1000) {throw 'Invalid thermal reader manifest'}
+        $readerTarget=Join-Path $stateDir 'thermal-reader-6'
+        $staging=$readerTarget+'.'+[guid]::NewGuid().ToString('N')
+        $null=New-Item -ItemType Directory -Path $staging -Force
+        try {
+            foreach ($entry in $entries) {
+                $rel=[string]$entry.Path
+                if (-not $rel -or [IO.Path]::IsPathRooted($rel) -or $rel -match '(^|[\\/])\.\.([\\/]|$)' -or $entry.Hash -notmatch '^[a-fA-F0-9]{64}$') {throw 'Invalid thermal reader manifest entry'}
+                $srcFile=Join-Path $readerSource $rel
+                if ((Get-FileHash -LiteralPath $srcFile -Algorithm SHA256 -ErrorAction Stop).Hash -ne $entry.Hash) {throw ('Thermal reader checksum mismatch: '+$rel)}
+                $dest=Join-Path $staging $rel
+                $null=New-Item -ItemType Directory -Path (Split-Path -Parent $dest) -Force
+                Copy-Item -LiteralPath $srcFile -Destination $dest -Force
+            }
+            if (-not (Test-Path -LiteralPath (Join-Path $staging 'NexSensorReader.exe') -PathType Leaf)) {throw 'Thermal reader missing'}
+            if (Test-Path -LiteralPath $readerTarget) {
+                $oldReader=$readerTarget+'.old.'+[guid]::NewGuid().ToString('N')
+                Move-Item -LiteralPath $readerTarget -Destination $oldReader -ErrorAction Stop
+                try {Move-Item -LiteralPath $staging -Destination $readerTarget -ErrorAction Stop} catch {Move-Item -LiteralPath $oldReader -Destination $readerTarget -ErrorAction SilentlyContinue;throw}
+                Remove-Item -LiteralPath $oldReader -Recurse -Force -ErrorAction SilentlyContinue
+            } else {Move-Item -LiteralPath $staging -Destination $readerTarget -ErrorAction Stop}
+            Write-Host '[OK] Standalone thermal reader installed. No driver changes.' -ForegroundColor Green
+        } finally {if (Test-Path -LiteralPath $staging) {Remove-Item -LiteralPath $staging -Recurse -Force -ErrorAction SilentlyContinue}}
     }
     [IO.File]::WriteAllText($target,$src,$enc)
     [IO.File]::WriteAllText($PROFILE,$new,$enc)
@@ -143,6 +165,10 @@ foreach ($nexThermalTranslation in ('[{"key":"Detected RPM sensors","ru":"Дат
     $global:NexPublicDictionaryFallback[$nexThermalTranslation.key]=$nexThermalTranslation
 }
 foreach ($nexThermalTranslation in ('[{"key":"No unused fan sensors found.","ru":"Нет свободных датчиков вентиляторов.","de":"Keine freien Lüftersensoren gefunden."},{"key":"Choose detected fan sensor","ru":"Выбрать обнаруженный датчик","de":"Erkannten Lüftersensor auswählen"},{"key":"Reset all fan bindings?","ru":"Сбросить все привязки вентиляторов?","de":"Alle Lüfterzuordnungen zurücksetzen?"},{"key":"Reset this curve to default?","ru":"Сбросить эту кривую до стандартной?","de":"Diese Kurve zurücksetzen?"},{"key":"Remove this fan binding?","ru":"Удалить эту привязку вентилятора?","de":"Diese Lüfterzuordnung entfernen?"},{"key":"Available sensors (read only)","ru":"Доступные датчики (только чтение)","de":"Verfügbare Sensoren (nur lesen)"},{"key":"Available sensors","ru":"Доступные датчики","de":"Verfügbare Sensoren"},{"key":"No RPM sensors available.","ru":"Нет доступных датчиков RPM.","de":"Keine Drehzahlsensoren verfügbar."},{"key":"Choose a detected sensor to add a fan.","ru":"Добавь вентилятор из списка обнаруженных датчиков.","de":"Lüfter aus erkannten Sensoren hinzufügen."},{"key":"Add detected fan","ru":"Добавить вентилятор","de":"Erkannten Lüfter hinzufügen"},{"key":"Reset fan bindings","ru":"Сброс привязок","de":"Lüfterzuordnungen zurücksetzen"},{"key":"Remove fan binding","ru":"Удалить привязку","de":"Lüfterzuordnung entfernen"},{"key":"Reset curve","ru":"Сброс кривой","de":"Kurve zurücksetzen"}]' | ConvertFrom-Json)) {
+    $global:NexPublicDictionary[$nexThermalTranslation.key]=$nexThermalTranslation
+    $global:NexPublicDictionaryFallback[$nexThermalTranslation.key]=$nexThermalTranslation
+}
+foreach ($nexThermalTranslation in ('[{"key":"GPU memory temperature","ru":"Температура VRAM","de":"VRAM-Temperatur"}]' | ConvertFrom-Json)) {
     $global:NexPublicDictionary[$nexThermalTranslation.key]=$nexThermalTranslation
     $global:NexPublicDictionaryFallback[$nexThermalTranslation.key]=$nexThermalTranslation
 }
@@ -3248,7 +3274,7 @@ namespace NexDash {
                             $s.MonitorNetPrev=$fresh
                             if ($valid) {$s.MonitorDown=$rx; $s.MonitorUp=$tx} else {$s.MonitorDown=$null; $s.MonitorUp=$null}
                             $s.ThermalSensors=@(Get-NexThermalSensorRows ($d.ThermalSensors) | Sort-Object Id -Unique)
-                            $s.ThermalStatus=[string]$d.ThermalStatus
+                            $s.ThermalStatus=[string]$d.ThermalStatus;$s.ThermalDiagnostics=@($d.ThermalDiagnostics)
                             $d.ThermalSensors=$s.ThermalSensors
                             if ($s.ThermalView -and $s.ThermalProfile -and $s.ThermalAutoImport) {Merge-NexThermalChannels $s.ThermalProfile $s.ThermalSensors}
                             $s.LastOverview=$d
@@ -5387,7 +5413,7 @@ namespace NexDash {
         $os=Get-CimInstance Win32_OperatingSystem -ErrorAction Stop
         $cpu=Get-CimInstance Win32_PerfFormattedData_Counters_ProcessorInformation -Filter "Name='_Total'" -ErrorAction Stop
         $gpuLoad=$null; $cpuName=''; $cores=$null; $threads=$null; $cpuClock=$null
-        $gpuNames=@(); $disks=@(); $nvidia=@(); $netCounters=@(); $processCount=$null;$thermal=@();$thermalStatus=''
+        $gpuNames=@(); $disks=@(); $nvidia=@(); $netCounters=@(); $processCount=$null;$thermal=@();$thermalStatus='';$thermalDiagnostics=@()
         function ReadNumber($v) {
             $n=0.0
             if ([double]::TryParse(([string]$v).Trim(),[Globalization.NumberStyles]::Float,[Globalization.CultureInfo]::InvariantCulture,[ref]$n) -and -not [double]::IsNaN($n) -and -not [double]::IsInfinity($n)) {return $n}
@@ -5439,134 +5465,65 @@ namespace NexDash {
                 if (($kind -eq 'Temperature' -and ($value -lt -50 -or $value -gt 160)) -or ($kind -eq 'Fan' -and ($value -lt 0 -or $value -gt 50000)) -or ($kind -eq 'Control' -and ($value -lt 0 -or $value -gt 100))) {return}
                 if (-not @($thermalList | Where-Object Id -eq $id).Count) {$thermalList.Add([pscustomobject]@{Id=$id;Name=[string]$name;Kind=$kind;Value=[double]$value})}
             }
+            # Persistent private stdio reader; no remote server and no fan control.
+            $notes=New-Object 'System.Collections.Generic.List[string]'
+            $domain=[AppDomain]::CurrentDomain
+            $readerProcess=$domain.GetData('NexThermal6Process')
             try {
-                foreach ($sensor in @(Get-CimInstance -Namespace root/LibreHardwareMonitor -ClassName Sensor -OperationTimeoutSec 2 -ErrorAction Stop)) {
-                    AddThermal $sensor.Identifier $sensor.Name $sensor.SensorType $sensor.Value
+                if (-not $readerProcess -or $readerProcess.HasExited) {
+                    if ($readerProcess) {$readerProcess.Dispose()}
+                    $exe=Join-Path $env:LOCALAPPDATA 'NexDashboard\thermal-reader-6\NexSensorReader.exe'
+                    if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {throw 'Standalone thermal reader is not installed'}
+                    $start=[Diagnostics.ProcessStartInfo]::new()
+                    $start.FileName=$exe;$start.WorkingDirectory=Split-Path -Parent $exe
+                    $start.UseShellExecute=$false;$start.CreateNoWindow=$true
+                    $start.RedirectStandardInput=$true;$start.RedirectStandardOutput=$true
+                    $start.StandardOutputEncoding=[Text.Encoding]::UTF8
+                    $readerProcess=[Diagnostics.Process]::Start($start)
+                    $domain.SetData('NexThermal6Process',$readerProcess)
                 }
-            } catch {}
-            try {
-                foreach ($sensor in @(Get-CimInstance -Namespace root/OpenHardwareMonitor -ClassName Sensor -OperationTimeoutSec 2 -ErrorAction Stop)) {
-                    AddThermal $sensor.Identifier $sensor.Name $sensor.SensorType $sensor.Value
+                $readerProcess.StandardInput.WriteLine('read');$readerProcess.StandardInput.Flush()
+                $pending=$readerProcess.StandardOutput.ReadLineAsync()
+                if (-not $pending.Wait(10000)) {throw 'Standalone thermal reader timed out'}
+                $line=$pending.Result
+                if (-not $line -or $line.Length -gt 2MB) {throw 'Invalid or empty thermal reader response'}
+                $snapshot=$line|ConvertFrom-Json -ErrorAction Stop
+                foreach ($sensor in @($snapshot.Sensors)) {
+                    AddThermal $sensor.Id $sensor.Name $sensor.Kind $sensor.Value
                 }
-            } catch {}
-            if (-not $thermalList.Count) {
-                function WalkThermal($node,[int]$depth) {
-                    if ($null -eq $node -or $depth -gt 50 -or $thermalList.Count -gt 2000) {return}
-                    $id=[string]$node.SensorId
-                    if ($id) {
-                        $kind=if ($id -match '/temperature/') {'Temperature'} elseif ($id -match '/fan/') {'Fan'} elseif ($id -match '/control/') {'Control'} else {''}
-                        $raw=if ($null -ne $node.RawValue) {$node.RawValue} else {$node.Value}
-                        AddThermal $id $node.Text $kind $raw
-                    }
-                    foreach ($child in @($node.Children)) {WalkThermal $child ($depth+1)}
-                }
-                try {
-                    $req=[Net.HttpWebRequest][Net.WebRequest]::Create('http://127.0.0.1:8085/data.json')
-                    $req.Proxy=$null;$req.AllowAutoRedirect=$false;$req.Timeout=1500;$req.ReadWriteTimeout=1500
-                    $response=$null;$reader=$null
-                    try {
-                        $response=$req.GetResponse()
-                        if ($response.ContentLength -gt 2MB) {throw 'Sensor response too large'}
-                        $reader=[IO.StreamReader]::new($response.GetResponseStream())
-                        $buffer=New-Object char[] 4096;$json=[Text.StringBuilder]::new()
-                        while (($count=$reader.Read($buffer,0,$buffer.Length)) -gt 0) {
-                            if ($json.Length+$count -gt 2MB) {throw 'Sensor response too large'}
-                            $null=$json.Append($buffer,0,$count)
-                        }
-                        WalkThermal ($json.ToString()|ConvertFrom-Json) 0
-                    } finally {if ($reader) {$reader.Dispose()};if ($response) {$response.Dispose()}}
-                } catch {}
+                foreach ($note in @($snapshot.Diagnostics)) {if ($note) {$notes.Add([string]$note)}}
+                $thermalStatus='.NET 10 / LHM 0.9.6'
+            } catch {
+                $notes.Add('Reader: '+$_.Exception.Message)
+                $thermalStatus='Windows / NVIDIA (reader unavailable)'
+                try {if ($readerProcess) {if (-not $readerProcess.HasExited) {$readerProcess.Kill()};$readerProcess.Dispose()}} catch {}
+                $domain.SetData('NexThermal6Process',$null)
             }
-            # Use the verified bundled LHM library if no external provider responds.
-            # Only read CPU/GPU/storage; avoid motherboard probing while Fan Control is running.
-            if (-not $thermalList.Count -and $PSVersionTable.PSEdition -eq 'Desktop') {
-                try {
-                    $domain=[AppDomain]::CurrentDomain
-                    $failure=$domain.GetData('NexThermal096Error')
-                    if ($failure) {throw [string]$failure}
-                    $computer=$domain.GetData('NexThermal096Computer')
-                    if (-not $computer) {
-                        $assembly=$domain.GetData('NexThermal096Assembly')
-                        if (-not $assembly) {
-                            $zip=Join-Path $env:LOCALAPPDATA 'NexDashboard\thermal-provider.zip'
-                            if (-not (Test-Path -LiteralPath $zip -PathType Leaf)) {throw 'Bundled sensor library not installed'}
-                            if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne '086d9f1b5a99e643edc2cfaaac16051685b551e4c5ac0b32a57c58c0e529c001') {throw 'Sensor library integrity check failed'}
-                            $folder=Join-Path ([IO.Path]::GetTempPath()) ('NexThermal096-'+[guid]::NewGuid().ToString('N'))
-                            Expand-Archive -LiteralPath $zip -DestinationPath $folder -ErrorAction Stop
-                            $dll=Get-ChildItem -LiteralPath $folder -Filter LibreHardwareMonitorLib.dll -File -Recurse | Select-Object -First 1
-                            if (-not $dll) {throw 'Sensor library missing from archive'}
-                            $assembly=[Reflection.Assembly]::LoadFrom($dll.FullName)
-                            $domain.SetData('NexThermal096Assembly',$assembly)
-                        }
-                        $computer=$assembly.CreateInstance('LibreHardwareMonitor.Hardware.Computer')
-                        if (-not $computer) {throw 'Sensor library could not initialize'}
-                        $computer.IsCpuEnabled=$true;$computer.IsGpuEnabled=$true;$computer.IsStorageEnabled=$true
-                        $computer.IsMotherboardEnabled= -not [bool](Get-Process -Name FanControl -ErrorAction SilentlyContinue | Select-Object -First 1)
-                        # No control methods, external fan controllers, server, or driver installation.
-                        $computer.Open()
-                        $domain.SetData('NexThermal096Computer',$computer)
-                    }
-                    function ReadHardware($hw,[int]$depth) {
-                        if ($depth -gt 8) {return}
-                        try {$hw.Update()} catch {return}
-                        foreach ($sensor in $hw.Sensors) {AddThermal $sensor.Identifier.ToString() $sensor.Name $sensor.SensorType.ToString() $sensor.Value}
-                        foreach ($child in $hw.SubHardware) {ReadHardware $child ($depth+1)}
-                    }
-                    foreach ($hw in $computer.Hardware) {ReadHardware $hw 0}
-                    $thermalStatus='LibreHardwareMonitor 0.9.6'
-                    if (Get-Process -Name FanControl -ErrorAction SilentlyContinue) {$thermalStatus+=' | Fan Control active'}
-                } catch {
-                    $thermalStatus=$_.Exception.Message
-                    try {if ($computer) {$computer.Close()};$domain.SetData('NexThermal096Computer',$null);$domain.SetData('NexThermal096Error',$thermalStatus)} catch {}
-                }
-            } elseif ($thermalList.Count) {$thermalStatus='Local sensor provider'}
-            if (-not $thermalStatus) {$thermalStatus='Windows / NVIDIA'}
             $gpuIndex=0
             foreach ($nv in $nvidia) {
                 AddThermal "/nvidia-smi/$gpuIndex/temperature/0" ($nv.Name+' core') 'Temperature' $nv.Temp
                 AddThermal "/nvidia-smi/$gpuIndex/control/0" ($nv.Name+' fan duty') 'Control' $nv.Fan
                 $gpuIndex++
             }
-            if (-not @($thermalList | Where-Object {$_.Id -match '^/(nvme|ssd|hdd|storage)/' -and $_.Kind -eq 'Temperature'}).Count) {
-                try {
-                    foreach ($disk in @(Get-CimInstance -Namespace root/Microsoft/Windows/Storage -ClassName MSFT_StorageReliabilityCounter -OperationTimeoutSec 2 -ErrorAction Stop)) {
-                        if ($null -ne $disk.Temperature -and $disk.Temperature -gt 0) {AddThermal ("/windows-storage/"+$disk.DeviceId+"/temperature/0") ('Disk '+$disk.DeviceId) 'Temperature' $disk.Temperature}
-                    }
-                } catch {}
-            }
-            # Storage reliability counters via physical disk associations, when available.
-            if (-not @($thermalList | Where-Object {$_.Id -match '^/(nvme|ssd|hdd|storage|windows-storage)/' -and $_.Kind -eq 'Temperature'}).Count) {
-                try {
-                    foreach ($disk in @(Get-PhysicalDisk -ErrorAction Stop)) {
-                        $counter=$disk | Get-StorageReliabilityCounter -ErrorAction SilentlyContinue
-                        if ($counter -and $counter.Temperature -gt 0) {AddThermal ('/windows-storage/'+$disk.DeviceId+'/temperature/0') $disk.FriendlyName 'Temperature' $counter.Temperature}
-                    }
-                } catch {}
-            }
-            # Additional optional, read-only HWiNFO VSB export; never start it or enable export.
-            # Only consume data when an HWiNFO process is running. VSB has no timestamp,
-            # so these values are explicitly labeled as exported, not independently verified live.
-            if (Get-Process -Name HWiNFO64,HWiNFO32 -ErrorAction SilentlyContinue) {
-                $key=$null
-                try {
-                    $key=[Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('SOFTWARE\HWiNFO64\VSB')
-                    if (-not $key) {$key=[Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('SOFTWARE\HWiNFO32\VSB')}
-                    if ($key) {
-                        foreach ($entry in @($key.GetValueNames() | Where-Object {$_ -match '^Sensor\d+$'} | Select-Object -First 500)) {
-                            $idx=$entry.Substring(6);$device=[string]$key.GetValue($entry);$label=[string]$key.GetValue('Label'+$idx);$display=[string]$key.GetValue('Value'+$idx);$raw=$key.GetValue('ValueRaw'+$idx)
-                            if (-not $device -or -not $label -or $null -eq $raw) {continue}
-                            $kind=if ($display -match '°C|℃') {'Temperature'} elseif ($display -match 'RPM') {'Fan'} else {''}
-                            if (-not $kind) {continue}
-                            $group=if ($device -match 'NVIDIA|GeForce|Radeon|GPU') {'gpu-export'} elseif ($device -match 'CPU|Ryzen|Core i[3579]') {'cpu'} elseif ($device -match 'NVMe|SSD|S\.M\.A\.R\.T|Drive|Samsung|Crucial') {'storage'} else {'hwinfo'}
-                            $id='/'+$group+'/hwinfo/'+[Uri]::EscapeDataString($device)+'/'+$kind.ToLowerInvariant()+'/'+[Uri]::EscapeDataString($label)
-                            AddThermal $id ($label+' | '+$device+' [HWiNFO export]') $kind $raw
-                        }
-                        $thermalStatus+=' | HWiNFO export (no timestamp)'
-                    }
-                } catch {} finally {if ($key) {$key.Dispose()}}
-            }
+            # Always use the actual supported Windows pipeline, independently of other sensors.
+            try {
+                $physical=@(Get-PhysicalDisk -ErrorAction Stop)
+                $storageErrors=@()
+                $counters=@($physical | Get-StorageReliabilityCounter -ErrorAction SilentlyContinue -ErrorVariable storageErrors)
+                foreach ($counter in $counters) {
+                    if ($null -eq $counter -or $null -eq $counter.Temperature -or $counter.Temperature -le 0) {continue}
+                    $diskId=[string]$counter.DeviceId
+                    if ([string]::IsNullOrWhiteSpace($diskId)) {continue}
+                    $disk=$physical | Where-Object {([string]$_.DeviceId) -eq $diskId} | Select-Object -First 1
+                    $diskName=if ($disk.FriendlyName) {[string]$disk.FriendlyName} else {'Disk '+$diskId}
+                    AddThermal ('/windows-storage/'+$diskId+'/temperature/0') $diskName 'Temperature' $counter.Temperature
+                }
+                $notes.Add('Windows storage: '+@($thermalList | Where-Object {$_.Id -like '/windows-storage/*'}).Count+' temperatures')
+                foreach ($problem in @($storageErrors | Select-Object -First 3)) {$notes.Add('Storage: '+$problem.Exception.Message)}
+            } catch {$notes.Add('Storage: '+$_.Exception.Message)}
             $thermal=$thermalList.ToArray()
             $thermalStatus+=' | '+$thermalList.Count+' sensors'
+            $thermalDiagnostics=$notes.ToArray()
 
             try {
                 foreach ($a in @(Get-NetAdapter -Physical -ErrorAction Stop | Where-Object Status -eq 'Up')) {
@@ -5575,7 +5532,7 @@ namespace NexDash {
                 }
             } catch {}
         }
-        [pscustomobject]@{CPU=[Math]::Max(0,[Math]::Min(100,[double]$cpu.PercentProcessorTime));Nvidia=$nvidia;ThermalSensors=$thermal;ThermalStatus=$thermalStatus;GPU=$gpuLoad;CpuName=$cpuName;Cores=$cores;Threads=$threads;CpuClock=$cpuClock;GpuNames=$gpuNames;Disks=$disks;NetCounters=$netCounters;ProcessCount=$processCount;RAM=100*(1-$os.FreePhysicalMemory/$os.TotalVisibleMemorySize);Used=($os.TotalVisibleMemorySize-$os.FreePhysicalMemory)/1MB;Total=$os.TotalVisibleMemorySize/1MB;Boot=$os.LastBootUpTime}
+        [pscustomobject]@{CPU=[Math]::Max(0,[Math]::Min(100,[double]$cpu.PercentProcessorTime));Nvidia=$nvidia;ThermalSensors=$thermal;ThermalStatus=$thermalStatus;ThermalDiagnostics=$thermalDiagnostics;GPU=$gpuLoad;CpuName=$cpuName;Cores=$cores;Threads=$threads;CpuClock=$cpuClock;GpuNames=$gpuNames;Disks=$disks;NetCounters=$netCounters;ProcessCount=$processCount;RAM=100*(1-$os.FreePhysicalMemory/$os.TotalVisibleMemorySize);Used=($os.TotalVisibleMemorySize-$os.FreePhysicalMemory)/1MB;Total=$os.TotalVisibleMemorySize/1MB;Boot=$os.LastBootUpTime}
     }
 
     # Preview editor stays in the existing monitor page, reusing native mouse input.
@@ -5638,7 +5595,9 @@ namespace NexDash {
     }
     function ThermalDiagnostics {
         $rows=@(Get-NexThermalSensorRows ($s.ThermalSensors))
-        $lines=@((NexL 'Sensor source')+': '+(SafeText $s.ThermalStatus),'')
+        $lines=@(((NexL 'Sensor source')+': '+(SafeText $s.ThermalStatus)),'')
+        foreach ($note in @($s.ThermalDiagnostics)) {if ($note) {$lines+=@((SafeText $note))}}
+        $lines+=@('','--- Sensors ---','')
         foreach ($v in $rows) {
             $unit=if ($v.Kind -eq 'Temperature') {'°C'} elseif ($v.Kind -eq 'Fan') {'RPM'} else {'%'}
             $lines+=@((SafeText ("$($v.Kind): $($v.Name) | $([Math]::Round($v.Value,1)) $unit")),(SafeText $v.Id),'')
@@ -5987,6 +5946,8 @@ function ThermalAutoSources {
             $coreTemp=$gpuTemps | Where-Object Name -match 'core' | Select-Object -First 1
             $gpuRows+=MonitorField 'GPU core temperature' (MonitorValue $coreTemp.Value '{0:0.0}' ' °C') $inner
         }
+        $gpuMemory=$gpuTemps | Where-Object Name -match 'Memory Junction|Memory Temperature' | Select-Object -First 1
+        if ($gpuMemory) {$gpuRows+=MonitorField 'GPU memory temperature' (MonitorValue $gpuMemory.Value '{0:0.0}' ' °C') $inner}
         $hot=@($gpuTemps | Where-Object Name -match 'hot\s*spot')
         if ($hot.Count) {
             foreach ($v in $hot) {
@@ -6017,7 +5978,7 @@ function ThermalAutoSources {
         $diskRows+="$gray$(NexL 'Physical disk temperature')$reset"
         if ($physicalTemps.Count) {
             foreach ($v in $physicalTemps) {
-                $diskRows+=MonitorField (Fit ($v.Id.TrimStart('/')+' '+$v.Name) 18).TrimEnd() (MonitorValue $v.Value '{0:0.0}' ' °C') $inner
+                $diskRows+=MonitorField (Fit $v.Name 22).TrimEnd() (MonitorValue $v.Value '{0:0.0}' ' °C') $inner
             }
         } else {$diskRows+=MonitorField 'Temperature' (MonitorValue $null '{0:0.0}' ' °C') $inner}
         $dn=$null;$up=$null
@@ -7358,7 +7319,7 @@ function ThermalAutoSources {
         }
         $rows=New-Object 'System.Collections.Generic.List[string]'; $hits=New-Object 'System.Collections.Generic.List[object]'
         $accentName=(NexL $prefs.Theme).ToUpperInvariant()
-        $header="$pink  $(SafeText (Get-NexName))   /   D A S H B O A R D   2.7.2 TEST 5   $purple / $accentName   $gray • $(Get-Date -Format 'HH:mm:ss')$reset"
+        $header="$pink  $(SafeText (Get-NexName))   /   D A S H B O A R D   2.7.2 TEST 6   $purple / $accentName   $gray • $(Get-Date -Format 'HH:mm:ss')$reset"
         $modules=@(NexHeaderModules)
         $headLen=Get-NexLogoWidth ([regex]::Replace($header,'\x1b\[[0-9;]*m',''))
         $privLabel=if ($isAdmin) {'[F8] '+$(if ($prefs.Icons) {Icon 0xF132} else {'+'})+' ADMIN'} else {'[F8] '+$(if ($prefs.Icons) {Icon 0xF132} else {'+'})+' '+(NexL 'Admin')}
@@ -7777,8 +7738,14 @@ function ThermalAutoSources {
             try { if ($s.Job -and $s.Worker -and -not $s.Job.IsCompleted) { $s.Worker.Stop() } } catch {}
             if ($s.Worker) { $s.Worker.Dispose() }
             try {
-                $thermalComputer=[AppDomain]::CurrentDomain.GetData('NexThermal096Computer')
-                if ($thermalComputer) {$thermalComputer.Close();[AppDomain]::CurrentDomain.SetData('NexThermal096Computer',$null)}
+                $thermalProcess=[AppDomain]::CurrentDomain.GetData('NexThermal6Process')
+                if ($thermalProcess) {
+                    if (-not $thermalProcess.HasExited) {
+                        $thermalProcess.StandardInput.WriteLine('quit');$thermalProcess.StandardInput.Flush()
+                        if (-not $thermalProcess.WaitForExit(2000)) {$thermalProcess.Kill()}
+                    }
+                    $thermalProcess.Dispose();[AppDomain]::CurrentDomain.SetData('NexThermal6Process',$null)
+                }
             } catch {}
             if ($s.ReleaseProbeWorker) {try {if ($s.ReleaseProbeJob -and -not $s.ReleaseProbeJob.IsCompleted) {$s.ReleaseProbeWorker.Stop()}} catch {};try {$s.ReleaseProbeWorker.Dispose()} catch {}}
             if ($s.OnlineTemp -and -not $s.PendingInstaller) {Remove-Item -LiteralPath $s.OnlineTemp -Force -ErrorAction SilentlyContinue}
