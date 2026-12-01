@@ -31,13 +31,15 @@ internal sealed class FanPilot
         if (!double.IsFinite(target) || target<0 || target>100 || !double.IsFinite(floor) || floor<0 || floor>100 || !double.IsFinite(cpu) || cpu<=0 || !double.IsFinite(gpu) || gpu<=0) throw new ArgumentException("Invalid safety input");
         return cpu>=85 || gpu>=80 ? 100 : Math.Max(Math.Max(70,floor),target);
     }
-    internal static bool CompetingController()
+    internal static readonly string[] BoardControllerNames = new[]{"FanControl","HWiNFO64","HWiNFO32","LibreHardwareMonitor","OpenHardwareMonitor","SpeedFan","ArgusMonitor","MSI.CentralServer","MSI Center","NZXT CAM","iCUE","ArmouryCrate"};
+    // Afterburner controls GPU fans, which this case-only pilot never writes.
+    internal static string? CompetingController()
     {
-        foreach(var name in new[]{"FanControl","MSIAfterburner","HWiNFO64","HWiNFO32","LibreHardwareMonitor","OpenHardwareMonitor","SpeedFan","ArgusMonitor","MSI.CentralServer","MSI Center","NZXT CAM","iCUE","ArmouryCrate"})
+        foreach(var name in BoardControllerNames)
         {
-            var p=Process.GetProcessesByName(name);try {if(p.Length>0)return true;} finally{foreach(var item in p)item.Dispose();}
+            var p=Process.GetProcessesByName(name);try {if(p.Length>0)return name;} finally{foreach(var item in p)item.Dispose();}
         }
-        return false;
+        return null;
     }
     private static IEnumerable<ISensor> Sensors(IHardware hardware)
     {
@@ -52,11 +54,14 @@ internal sealed class FanPilot
     }
     internal void Apply(string? json, Computer computer, List<Reading> rows, List<string> notes, bool allowed)
     {
-        if(string.IsNullOrEmpty(json) || !allowed || Faulted || CompetingController()){Release(notes);return;}
+        if(string.IsNullOrEmpty(json)){Release(notes);return;}
+        if(!allowed || Faulted){Release(notes);notes.Add("Fan pilot: blocked; motherboard unavailable or controller fault");return;}
+        var competing=CompetingController();
+        if(competing!=null){Release(notes);notes.Add("Fan pilot: blocked; competing motherboard controller: "+competing);return;}
         try
         {
             using var doc=JsonDocument.Parse(json,new JsonDocumentOptions{MaxDepth=8});var req=doc.RootElement;
-            if(!ValidLease(req.GetProperty("UtcTicks").GetInt64(),DateTime.UtcNow.Ticks)){Release(notes);return;}
+            if(!ValidLease(req.GetProperty("UtcTicks").GetInt64(),DateTime.UtcNow.Ticks)){Release(notes);notes.Add("Fan pilot: rejected; request expired");return;}
             string duty=req.GetProperty("Duty").GetString()??"",rpm=req.GetProperty("Rpm").GetString()??"";
             if(!IsCasePair(duty,rpm))throw new ArgumentException("Unsupported fan pair");
             var d=rows.SingleOrDefault(r=>r.Id==duty && r.Kind=="Control");var f=rows.SingleOrDefault(r=>r.Id==rpm && r.Kind=="Fan");
@@ -81,6 +86,7 @@ internal sealed class FanPilot
     }
     internal static void SelfTest()
     {
+        if(BoardControllerNames.Contains("MSIAfterburner") || !BoardControllerNames.Contains("FanControl"))throw new Exception("Controller scope regression");
         if(!IsCasePair("/lpc/nct6687dr/0/control/15","/lpc/nct6687dr/0/fan/15") || IsCasePair("/lpc/nct6687dr/0/control/1","/lpc/nct6687dr/0/fan/1") || IsCasePair("/lpc/nct6687dr/0/control/15","/lpc/nct6687dr/0/fan/14"))throw new Exception("Fan pair test");
         long n=DateTime.UtcNow.Ticks;if(!ValidLease(n,n)||ValidLease(n-TimeSpan.FromSeconds(11).Ticks,n)||ValidLease(n+1,n))throw new Exception("Lease test");
         if(Curve(new[]{0d,100d},new[]{0d,100d},50)!=50 || Guard(45,30,50,40)!=70 || Guard(75,90,50,40)!=90 || Guard(70,30,90,40)!=100)throw new Exception("Guard test");
