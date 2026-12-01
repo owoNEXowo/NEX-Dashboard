@@ -46,6 +46,7 @@ internal static class Program
     {
         if (args.Contains("--self-test"))
         {
+            FanPilot.SelfTest();
             var fixture = new Snapshot(new[] { new Reading("/cpu/0/temperature/0","CPU Package","Temperature",56.4) },new[] {"fixture"});
             var decoded = JsonSerializer.Deserialize<Snapshot>(JsonSerializer.Serialize(fixture));
             if (decoded?.Sensors.Length != 1 || decoded.Sensors[0].Value != 56.4) return 1;
@@ -56,6 +57,8 @@ internal static class Program
             return 0;
         }
         Computer? current = null;
+        var pilot = new FanPilot();
+        bool pilotEnabled = args.Contains("--case-fan-pilot");
         bool boardEnabled = false;
         try
         {
@@ -63,7 +66,8 @@ internal static class Program
             while ((line = Console.ReadLine()) != null)
             {
                 if (line == "quit") break;
-                if (line != "read") continue;
+                if (line != "read" && !(pilotEnabled && line.StartsWith("read ", StringComparison.Ordinal) && line.Length <= 16389)) continue;
+                string? command = line.Length > 5 ? line.Substring(5) : null;
                 var rows = new List<Reading>();
                 var notes = new List<string> { ".NET " + Environment.Version + " / LHM " + typeof(Computer).Assembly.GetName().Version };
                 try
@@ -74,17 +78,19 @@ internal static class Program
                     bool allowBoard = admin && !OtherControllerActive();
                     if (current == null || boardEnabled != allowBoard)
                     {
-                        if (current != null) { current.Close(); current = null; }
+                        if (current != null) { pilot.Release(notes); current.Close(); current = null; }
                         boardEnabled = allowBoard;
                         current = new Computer { IsCpuEnabled = true, IsGpuEnabled = true, IsStorageEnabled = true, IsMotherboardEnabled = boardEnabled };
                         current.Open();
                     }
                     notes.Add(boardEnabled ? "Motherboard monitoring enabled" : "Motherboard monitoring skipped: administrator access required or another monitoring/controller app is active");
                     foreach (var hw in current.Hardware) Collect(hw, rows, notes, 0);
+                    if (pilotEnabled) { notes.Add("Fan pilot protocol: 1"); pilot.Apply(command, current, rows, notes, admin && boardEnabled); }
                 }
                 catch (Exception ex)
                 {
                     notes.Add("Provider error: " + ex.GetType().Name + ": " + ex.Message);
+                    pilot.Release(notes);
                     try { current?.Close(); } catch { }
                     current = null;
                 }
@@ -93,6 +99,6 @@ internal static class Program
             }
             return 0;
         }
-        finally { try { current?.Close(); } catch { } }
+        finally { pilot.Release(new List<string>()); try { current?.Close(); } catch { } }
     }
 }
