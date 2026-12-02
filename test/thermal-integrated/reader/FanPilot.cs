@@ -34,7 +34,7 @@ internal sealed class FanPilot
         if (!double.IsFinite(target) || target<0 || target>100 || !double.IsFinite(floor) || floor<0 || floor>100 || !double.IsFinite(cpu) || cpu<=0 || !double.IsFinite(gpu) || gpu<=0) throw new ArgumentException("Invalid safety input");
         return cpu>=85 || gpu>=80 ? 100 : Math.Max(Math.Max(70,floor),target);
     }
-    internal static readonly string[] BoardControllerNames = new[]{"FanControl","HWiNFO64","HWiNFO32","LibreHardwareMonitor","OpenHardwareMonitor","SpeedFan","ArgusMonitor","NZXT CAM","iCUE","ArmouryCrate"};
+    internal static readonly string[] BoardControllerNames = new[]{"FanControl","HWiNFO64","HWiNFO32","LibreHardwareMonitor","OpenHardwareMonitor","SpeedFan","ArgusMonitor","ArmouryCrate"};
     // Afterburner controls GPU fans, which this case-only pilot never writes.
     internal static bool CoolingFeatureName(string name)
     {
@@ -70,13 +70,24 @@ internal sealed class FanPilot
         }
         finally{foreach(var p in servers)p.Dispose();}
     }
+    // USB-device utilities and GPU utilities are advisory for this SuperIO-only pilot.
+    internal static readonly string[] AdvisoryControllerNames = new[]{"NZXT CAM","iCUE","MSIAfterburner"};
+    internal static string[] RunningNames(IEnumerable<string> names)
+    {
+        var running=new List<string>();
+        foreach(var name in names)
+        {
+            var p=Process.GetProcessesByName(name);
+            try {if(p.Length>0)running.Add(name);} finally{foreach(var item in p)item.Dispose();}
+        }
+        return running.ToArray();
+    }
     internal static string? CompetingController()
     {
-        foreach(var name in BoardControllerNames)
-        {
-            var p=Process.GetProcessesByName(name);try {if(p.Length>0)return name;} finally{foreach(var item in p)item.Dispose();}
-        }
-        return MsiCoolingConflict();
+        var conflicts=RunningNames(BoardControllerNames).ToList();
+        var msi=MsiCoolingConflict();
+        if(msi!=null)conflicts.Add(msi);
+        return conflicts.Count==0?null:string.Join("; ",conflicts);
     }
     private static IEnumerable<ISensor> Sensors(IHardware hardware)
     {
@@ -131,7 +142,7 @@ internal sealed class FanPilot
     internal static void SelfTest()
     {
         if(CoolingFeatureName("Mystic Light") || !CoolingFeatureName("User Scenario") || !CoolingFeatureName("API_Cooling Wizard.dll") || !CoolingFeatureName("AI Cooling"))throw new Exception("MSI feature classification");
-        if(BoardControllerNames.Contains("MSIAfterburner") || BoardControllerNames.Contains("MSI.CentralServer") || !BoardControllerNames.Contains("FanControl"))throw new Exception("Controller scope regression");
+        if(AdvisoryControllerNames.Any(BoardControllerNames.Contains) || !AdvisoryControllerNames.Contains("NZXT CAM") || BoardControllerNames.Contains("MSI.CentralServer") || !BoardControllerNames.Contains("FanControl"))throw new Exception("Controller scope regression");
         if(!IsCasePair("/lpc/nct6687dr/0/control/15","/lpc/nct6687dr/0/fan/15") || IsCasePair("/lpc/nct6687dr/0/control/1","/lpc/nct6687dr/0/fan/1") || IsCasePair("/lpc/nct6687dr/0/control/15","/lpc/nct6687dr/0/fan/14"))throw new Exception("Fan pair test");
         long n=DateTime.UtcNow.Ticks;if(!ValidLease(n,n)||ValidLease(n-TimeSpan.FromSeconds(11).Ticks,n)||ValidLease(n+1,n))throw new Exception("Lease test");
         if(Curve(new[]{0d,100d},new[]{0d,100d},50)!=50 || Guard(45,30,50,40)!=70 || Guard(75,90,50,40)!=90 || Guard(70,30,90,40)!=100)throw new Exception("Guard test");

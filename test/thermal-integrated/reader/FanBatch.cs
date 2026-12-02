@@ -43,7 +43,9 @@ internal sealed class FanBatch
         if(string.IsNullOrEmpty(json)){Release(notes);return;}
         try
         {
-            if(faulted||!allowed)throw new ArgumentException("Motherboard unavailable or controller fault");
+            if(faulted||!allowed)throw new ArgumentException("Motherboard unavailable or controller fault; hardware conflict latch requires worker restart");
+            var advisory=FanPilot.RunningNames(FanPilot.AdvisoryControllerNames);
+            if(advisory.Length>0)notes.Add("Case fan advisory (separate device utilities): "+string.Join("; ",advisory));
             var competing=FanPilot.CompetingController();
             if(competing!=null){Release(notes);notes.Add("Fan pilot: blocked; competing motherboard controller: "+competing);return;}
             var entries=Parse(json,DateTime.UtcNow.Ticks);
@@ -70,6 +72,7 @@ internal sealed class FanBatch
                 var response=new List<string>();
                 pilot.Apply(e.GetRawText(),computer,rows,response,allowed);
                 notes.AddRange(response);
+                if(response.Any(n=>n.Contains("PWM readback disagrees")||n.StartsWith("Fan pilot: restore failed",StringComparison.Ordinal)))faulted=true;
                 if(!response.Any(n=>n.StartsWith("Fan pilot: requested",StringComparison.Ordinal))||response.Any(n=>n.StartsWith("Fan pilot: restore failed",StringComparison.Ordinal)))
                     throw new InvalidOperationException("Batch member refused; restoring all case fans");
             }
