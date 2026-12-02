@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.IO;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using LibreHardwareMonitor.Hardware;
@@ -15,6 +16,8 @@ internal sealed class FanPilot
     private string activeId = "";
     private float floor;
     private bool Faulted;
+    private float lastCommand = float.NaN;
+    private int mismatchSamples;
     internal static bool IsCasePair(string duty, string rpm) =>
         Regex.IsMatch(duty, @"^/lpc/nct6687dr/[0-9]+/control/1[0-5]$") && rpm == duty.Replace("/control/", "/fan/");
     internal static bool ValidLease(long ticks, long now) => ticks > 0 && ticks <= now && now - ticks <= TimeSpan.FromSeconds(10).Ticks;
@@ -31,15 +34,49 @@ internal sealed class FanPilot
         if (!double.IsFinite(target) || target<0 || target>100 || !double.IsFinite(floor) || floor<0 || floor>100 || !double.IsFinite(cpu) || cpu<=0 || !double.IsFinite(gpu) || gpu<=0) throw new ArgumentException("Invalid safety input");
         return cpu>=85 || gpu>=80 ? 100 : Math.Max(Math.Max(70,floor),target);
     }
-    internal static readonly string[] BoardControllerNames = new[]{"FanControl","HWiNFO64","HWiNFO32","LibreHardwareMonitor","OpenHardwareMonitor","SpeedFan","ArgusMonitor","MSI.CentralServer","MSI Center","NZXT CAM","iCUE","ArmouryCrate"};
+    internal static readonly string[] BoardControllerNames = new[]{"FanControl","HWiNFO64","HWiNFO32","LibreHardwareMonitor","OpenHardwareMonitor","SpeedFan","ArgusMonitor","NZXT CAM","iCUE","ArmouryCrate"};
     // Afterburner controls GPU fans, which this case-only pilot never writes.
+    internal static bool CoolingFeatureName(string name)
+    {
+        string normalized = Regex.Replace(name, "[^a-zA-Z0-9]", "").ToLowerInvariant();
+        return new[]{"userscenario","coolingwizard","aicooling","smartfan","fancontrol","gamingmode","frozenaire","frozenaicom","frozai","frozraicooling","frozra","frozr","silentmode","superbattery"}.Any(normalized.Contains);
+    }
+    // A generic MSI SDK host is not proof of an active cooling feature. Only
+    // consider its installation RGB-only when we can inspect the SDK directory,
+    // find Mystic Light, and see no known cooling feature or loaded module.
+    internal static string? MsiCoolingConflict()
+    {
+        var servers = Process.GetProcessesByName("MSI.CentralServer");
+        try
+        {
+            foreach(var p in servers)
+            {
+                try
+                {
+                    string? root = Path.GetDirectoryName(p.MainModule?.FileName);
+                    if(string.IsNullOrEmpty(root)) return "MSI.CentralServer (SDK path unknown)";
+                    var names = Directory.EnumerateFileSystemEntries(root).Select(Path.GetFileName).Where(n=>n!=null).Select(n=>n!).ToArray();
+                    var match=names.FirstOrDefault(CoolingFeatureName);
+                    if(match!=null)return "MSI.CentralServer (cooling feature: "+match+")";
+                    if(!names.Any(n=>Regex.Replace(n,"[^a-zA-Z0-9]","").Contains("MysticLight",StringComparison.OrdinalIgnoreCase)))return "MSI.CentralServer (RGB-only installation not confirmed)";
+                    foreach(ProcessModule m in p.Modules)
+                    {
+                        if(CoolingFeatureName(m.ModuleName))return "MSI.CentralServer (loaded cooling module: "+m.ModuleName+")";
+                    }
+                }
+                catch(Exception){return "MSI.CentralServer (cannot inspect SDK)";}
+            }
+            return null;
+        }
+        finally{foreach(var p in servers)p.Dispose();}
+    }
     internal static string? CompetingController()
     {
         foreach(var name in BoardControllerNames)
         {
             var p=Process.GetProcessesByName(name);try {if(p.Length>0)return name;} finally{foreach(var item in p)item.Dispose();}
         }
-        return null;
+        return MsiCoolingConflict();
     }
     private static IEnumerable<ISensor> Sensors(IHardware hardware)
     {
@@ -49,7 +86,7 @@ internal sealed class FanPilot
     internal void Release(List<string> notes)
     {
         if(active==null)return;
-        try{active.SetDefault();notes.Add("Fan pilot: firmware restored for "+activeId);active=null;activeId="";}
+        try{active.SetDefault();notes.Add("Fan pilot: firmware restored for "+activeId);active=null;activeId="";lastCommand=float.NaN;mismatchSamples=0;}
         catch(Exception ex){Faulted=true;notes.Add("Fan pilot: restore failed: "+ex.GetType().Name);}
     }
     internal void Apply(string? json, Computer computer, List<Reading> rows, List<string> notes, bool allowed)
@@ -78,15 +115,23 @@ internal sealed class FanPilot
             if(control==null)throw new ArgumentException("No writable controller");
             if(activeId!=duty){Release(notes);if(active!=null)throw new InvalidOperationException("Previous controller was not restored");floor=(float)d.Value;}
             var safe=(float)Guard(target,floor,cpu,gpu);
+            // Do not repeatedly fight a controller that overwrites our setting.
+            if(activeId==duty && float.IsFinite(lastCommand))
+            {
+                if(Math.Abs(d.Value-lastCommand)>8) mismatchSamples++; else mismatchSamples=0;
+                if(mismatchSamples>=2){Faulted=true;throw new InvalidOperationException("PWM readback disagrees; possible external controller");}
+            }
             if(safe<control.MinSoftwareValue || safe>control.MaxSoftwareValue)throw new ArgumentException("Controller range mismatch");
             active=control;activeId=duty; // retain handle even when SetSoftware throws, so restore can be attempted
             if(control.ControlMode!=ControlMode.Software || Math.Abs(control.SoftwareValue-safe)>=1)control.SetSoftware(safe);
+            lastCommand=safe;
             notes.Add($"Fan pilot: requested {target:F0}% / commanded {safe:F0}% / measured {d.Value:F0}% / {f.Value:F0} RPM | {duty}");
         }catch(Exception ex){Release(notes);notes.Add("Fan pilot: rejected; "+ex.GetType().Name+": "+ex.Message);}
     }
     internal static void SelfTest()
     {
-        if(BoardControllerNames.Contains("MSIAfterburner") || !BoardControllerNames.Contains("FanControl"))throw new Exception("Controller scope regression");
+        if(CoolingFeatureName("Mystic Light") || !CoolingFeatureName("User Scenario") || !CoolingFeatureName("API_Cooling Wizard.dll") || !CoolingFeatureName("AI Cooling"))throw new Exception("MSI feature classification");
+        if(BoardControllerNames.Contains("MSIAfterburner") || BoardControllerNames.Contains("MSI.CentralServer") || !BoardControllerNames.Contains("FanControl"))throw new Exception("Controller scope regression");
         if(!IsCasePair("/lpc/nct6687dr/0/control/15","/lpc/nct6687dr/0/fan/15") || IsCasePair("/lpc/nct6687dr/0/control/1","/lpc/nct6687dr/0/fan/1") || IsCasePair("/lpc/nct6687dr/0/control/15","/lpc/nct6687dr/0/fan/14"))throw new Exception("Fan pair test");
         long n=DateTime.UtcNow.Ticks;if(!ValidLease(n,n)||ValidLease(n-TimeSpan.FromSeconds(11).Ticks,n)||ValidLease(n+1,n))throw new Exception("Lease test");
         if(Curve(new[]{0d,100d},new[]{0d,100d},50)!=50 || Guard(45,30,50,40)!=70 || Guard(75,90,50,40)!=90 || Guard(70,30,90,40)!=100)throw new Exception("Guard test");
