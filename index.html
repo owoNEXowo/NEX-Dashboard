@@ -132,8 +132,8 @@ getReleases().then(releases=>{
 const published=releases.filter(r=>!r.draft);
 total=published.reduce((n,r)=>n+(r.assets||[]).reduce((sum,a)=>sum+(Number(a.download_count)||0),0),0);renderCount();
 const versions=published.filter(r=>!r.prerelease).map(r=>{const m=/^v?(\d+)\.(\d+)\.(\d+)$/.exec(r.tag_name);return m?{release:r,parts:m.slice(1).map(Number),version:m.slice(1).join(".")}:null;}).filter(Boolean).sort(compare);
-const preview=published.find(r=>r.prerelease&&r.tag_name==="v2.7.3-preview.1");
-if(preview){const previewName="NexDashboard-2.7.3-preview.1-EasyInstall.zip";const previewUrl="https://github.com/owoNEXowo/NEX-Dashboard/releases/download/v2.7.3-preview.1/"+previewName;const previewAsset=(preview.assets||[]).find(a=>a.name===previewName&&a.browser_download_url===previewUrl&&a.state==="uploaded");if(previewAsset){const link=document.getElementById("cooling-preview-download");link.href=previewUrl;link.hidden=false;}}
+const previews=published.filter(r=>r.prerelease&&/^v2\.7\.3-preview\.[1-9]\d*$/.test(r.tag_name)).sort((a,b)=>Number(b.tag_name.split(".").pop())-Number(a.tag_name.split(".").pop()));
+for(const preview of previews){const previewName="NexDashboard-"+preview.tag_name.slice(1)+"-EasyInstall.zip";const previewUrl="https://github.com/owoNEXowo/NEX-Dashboard/releases/download/"+preview.tag_name+"/"+previewName;const previewAsset=(preview.assets||[]).find(a=>a.name===previewName&&a.browser_download_url===previewUrl&&a.state==="uploaded"&&/^sha256:[a-f0-9]{64}$/i.test(a.digest||""));if(previewAsset){const link=document.getElementById("cooling-preview-download");link.href=previewUrl;link.hidden=false;break;}}
 const newest=versions[0];if(!newest)return;document.getElementById("version").textContent=newest.version+(newest.release.prerelease?" β":"");
 const name="NexDashboard-"+newest.version+"-EasyInstall.zip";
 const asset=(newest.release.assets||[]).find(a=>a.name===name);
