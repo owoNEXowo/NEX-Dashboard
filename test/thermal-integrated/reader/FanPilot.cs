@@ -18,6 +18,7 @@ internal sealed class FanPilot
     private bool Faulted;
     private float lastCommand = float.NaN;
     private int mismatchSamples;
+    private int stopSamples;
     internal static bool IsCasePair(string duty, string rpm) =>
         Regex.IsMatch(duty, @"^/lpc/nct6687dr/[0-9]+/control/1[0-5]$") && rpm == duty.Replace("/control/", "/fan/");
     internal static bool ValidLease(long ticks, long now) => ticks > 0 && ticks <= now && now - ticks <= TimeSpan.FromSeconds(10).Ticks;
@@ -113,7 +114,7 @@ internal sealed class FanPilot
     internal void Release(List<string> notes)
     {
         if(active==null)return;
-        try{active.SetDefault();notes.Add("Fan pilot: firmware restored for "+activeId);active=null;activeId="";lastCommand=float.NaN;mismatchSamples=0;restartGrace=0;}
+        try{active.SetDefault();notes.Add("Fan pilot: firmware restored for "+activeId);active=null;activeId="";lastCommand=float.NaN;mismatchSamples=0;restartGrace=0;stopSamples=0;}
         catch(Exception ex){Faulted=true;notes.Add("Fan pilot: restore failed: "+ex.GetType().Name);}
     }
     internal void Apply(string? json, Computer computer, List<Reading> rows, List<string> notes, bool allowed, bool otherAirflow)
@@ -150,12 +151,16 @@ internal sealed class FanPilot
             if(activeId==duty && float.IsFinite(lastCommand))
             {
                 if(Math.Abs(d.Value-lastCommand)>8) mismatchSamples++; else mismatchSamples=0;
-                if(mismatchSamples>=2){Faulted=true;throw new InvalidOperationException("PWM readback disagrees; possible external controller");}
+                if(mismatchSamples>=2){Faulted=true;throw new InvalidOperationException($"PWM readback disagrees; {duty}: requested {lastCommand:F0}%, measured {d.Value:F0}%, {f.Value:F0} RPM; possible external controller");}
+                // PWM zero alone does not establish that the rotor actually stopped.
+                if(lastCommand==0 && safe==0 && d.Value<=1 && f.Value>0)stopSamples++;else stopSamples=0;
+                if(stopSamples>=4)throw new InvalidOperationException($"Fan Stop not confirmed: {duty} still reports {f.Value:F0} RPM at zero PWM; restoring firmware");
             }
             if(safe<control.MinSoftwareValue || safe>control.MaxSoftwareValue)throw new ArgumentException("Controller range mismatch");
             active=control;activeId=duty; // retain handle even when SetSoftware throws, so restore can be attempted
             if(control.ControlMode!=ControlMode.Software || Math.Abs(control.SoftwareValue-safe)>=1)control.SetSoftware(safe);
             lastCommand=safe;
+            if(safe==0 && (d.Value>1 || f.Value>0))notes.Add("Fan stop: awaiting measured zero PWM/RPM | "+duty);
             notes.Add($"Fan pilot: requested {target:F0}% / commanded {safe:F0}% / measured {d.Value:F0}% / {f.Value:F0} RPM | {duty}");
         }catch(Exception ex){Release(notes);notes.Add("Fan pilot: rejected; "+ex.GetType().Name+": "+ex.Message);}
     }

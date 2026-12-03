@@ -11,11 +11,15 @@ internal sealed class FanBatch
 {
     private readonly Dictionary<string,FanPilot> active = new(StringComparer.Ordinal);
     private bool faulted;
+    private string faultReason="";
+    private string reservedAirflowId="";
     internal void Release(List<string> notes)
     {
         foreach(var pilot in active.Values) pilot.Release(notes);
-        if(notes.Any(n=>n.StartsWith("Fan pilot: restore failed",StringComparison.Ordinal))) faulted=true;
+        var failed=notes.FirstOrDefault(n=>n.StartsWith("Fan pilot: restore failed",StringComparison.Ordinal));
+        if(failed!=null){faulted=true;if(faultReason.Length==0)faultReason=failed;}
         if(!faulted) active.Clear();
+        reservedAirflowId="";
     }
 
     private static JsonElement[] Parse(string json,long now)
@@ -43,7 +47,8 @@ internal sealed class FanBatch
         if(string.IsNullOrEmpty(json)){Release(notes);return;}
         try
         {
-            if(faulted||!allowed)throw new ArgumentException("Motherboard unavailable or controller fault; hardware conflict latch requires worker restart");
+            if(faulted)throw new ArgumentException("Hardware conflict latch; repair/restart required. Original fault: "+faultReason);
+            if(!allowed)throw new ArgumentException("Motherboard unavailable; no writes permitted");
             var advisory=FanPilot.RunningNames(FanPilot.AdvisoryControllerNames);
             if(advisory.Length>0)notes.Add("Case fan advisory (separate device utilities): "+string.Join("; ",advisory));
             var competing=FanPilot.CompetingController();
@@ -54,7 +59,7 @@ internal sealed class FanBatch
             foreach(var id in active.Keys.Where(id=>!ids.Contains(id)).ToArray())
             {
                 var restore=new List<string>();active[id].Release(restore);notes.AddRange(restore);
-                if(restore.Any(n=>n.StartsWith("Fan pilot: restore failed",StringComparison.Ordinal))){faulted=true;throw new InvalidOperationException("Firmware restore failed");}
+                if(restore.Any(n=>n.StartsWith("Fan pilot: restore failed",StringComparison.Ordinal))){faulted=true;faultReason=string.Join("; ",restore);throw new InvalidOperationException("Firmware restore failed");}
                 active.Remove(id);
             }
             // Validate current RPM and sensor identity for every member before starting writes.
@@ -67,24 +72,41 @@ internal sealed class FanBatch
             }
             // The last spinning case fan must never be stopped by this experimental controller.
             var targets=entries.ToDictionary(e=>e.GetProperty("Duty").GetString()!,e=>FanPilot.RequestedTarget(e,rows),StringComparer.Ordinal);
-            foreach(var e in entries)
+            var spinning=rows.Where(f=>f.Kind=="Fan" && f.Value>=100 && FanPilot.IsCasePair(f.Id.Replace("/fan/","/control/"),f.Id)).Select(f=>f.Id.Replace("/fan/","/control/")).Where(id=>rows.Any(d=>d.Id==id && d.Kind=="Control")).ToArray();
+            reservedAirflowId=ReserveAirflow(targets,spinning,reservedAirflowId);
+            if(reservedAirflowId.Length>0)notes.Add("Fan batch: minimum airflow reserved on "+reservedAirflowId);
+            foreach(var e in entries.OrderBy(e=>e.GetProperty("Duty").GetString()==reservedAirflowId?0:1))
             {
                 var id=e.GetProperty("Duty").GetString()!;
-                bool otherAirflow=rows.Any(f=>f.Kind=="Fan" && f.Value>=100 && f.Id!=e.GetProperty("Rpm").GetString() && FanPilot.IsCasePair(f.Id.Replace("/fan/","/control/"),f.Id) && (!targets.TryGetValue(f.Id.Replace("/fan/","/control/"),out var requested)||requested>=35));
+                // Only count an already spinning channel that will remain spinning.
+                // A reserved channel must have verified PWM before other channels can stop.
+                bool otherAirflow=spinning.Any(other=>other!=id &&
+                    (!targets.TryGetValue(other,out var requested)||requested>=35||
+                     (other==reservedAirflowId && rows.Any(d=>d.Id==other && d.Kind=="Control" && d.Value>=34))));
                 if(!active.TryGetValue(id,out var pilot)){pilot=new FanPilot();active.Add(id,pilot);}
                 var response=new List<string>();
                 pilot.Apply(e.GetRawText(),computer,rows,response,allowed,otherAirflow);
                 notes.AddRange(response);
-                if(response.Any(n=>n.Contains("PWM readback disagrees")||n.StartsWith("Fan pilot: restore failed",StringComparison.Ordinal)))faulted=true;
+                var failure=response.FirstOrDefault(n=>n.Contains("PWM readback disagrees")||n.StartsWith("Fan pilot: restore failed",StringComparison.Ordinal));
+                if(failure!=null){faulted=true;if(faultReason.Length==0)faultReason=failure;}
                 if(!response.Any(n=>n.StartsWith("Fan pilot: requested",StringComparison.Ordinal))||response.Any(n=>n.StartsWith("Fan pilot: restore failed",StringComparison.Ordinal)))
-                    throw new InvalidOperationException("Batch member refused; restoring all case fans");
+                    throw new InvalidOperationException("Batch member refused; "+string.Join("; ",response)+"; restoring all case fans");
             }
             notes.Add("Fan batch: acknowledged "+entries.Length+" case channels; verify measured RPM/PWM");
         }
         catch(Exception ex){Release(notes);notes.Add("Fan pilot: rejected; batch: "+ex.Message);}
     }
+    internal static string ReserveAirflow(Dictionary<string,double> targets,string[] spinning,string previous)
+    {
+        if(spinning.Any(id=>!targets.TryGetValue(id,out var target)||target>=35))return "";
+        if(spinning.Contains(previous)&&targets.ContainsKey(previous))return previous;
+        return spinning.Where(targets.ContainsKey).OrderBy(id=>id,StringComparer.Ordinal).FirstOrDefault()??"";
+    }
     internal static void SelfTest()
     {
+        var targets=new Dictionary<string,double>{{"a",0},{"b",0}};
+        if(ReserveAirflow(targets,new[]{"a","b"},"")!="a" || ReserveAirflow(targets,new[]{"a","b"},"b")!="b" || ReserveAirflow(targets,new[]{"a","c"},"")!="" || ReserveAirflow(targets,Array.Empty<string>(),"")!="")throw new Exception("Airflow reservation");
+        targets["b"]=50;if(ReserveAirflow(targets,new[]{"a","b"},"a")!="")throw new Exception("Unneeded airflow reservation");
         long n=DateTime.UtcNow.Ticks;
         string row(string id)=>JsonSerializer.Serialize(new{UtcTicks=n,Duty="/lpc/nct6687dr/0/control/"+id,Rpm="/lpc/nct6687dr/0/fan/"+id,Mode="Fixed",Percent=100});
         string req(params string[] rows)=>"{\"UtcTicks\":"+n+",\"Requests\":["+string.Join(",",rows)+"]}";

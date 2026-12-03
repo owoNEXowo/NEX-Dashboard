@@ -47,6 +47,7 @@ jobs:
           $hash=(Get-FileHash dist/src/NexDashboard.ps1 -Algorithm SHA256).Hash
           Set-Content -Path dist/SHA256.txt -Value "$hash  src/NexDashboard.ps1" -Encoding ASCII
           Copy-Item test/thermal-integrated/README.md dist/README.md
+          Copy-Item test/thermal-integrated/reader dist/reader-source -Recurse
       - uses: actions/upload-artifact@v4
         with:
           name: NEX-Dashboard-Thermal-TEST-7

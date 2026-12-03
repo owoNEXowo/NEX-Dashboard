@@ -86,7 +86,7 @@ internal static class Program
                     }
                     notes.Add(boardEnabled ? "Motherboard monitoring enabled" : "Motherboard monitoring skipped: administrator access required or another monitoring/controller app is active");
                     foreach (var hw in current.Hardware) Collect(hw, rows, notes, 0);
-                    if (pilotEnabled) { notes.Add("Fan pilot protocol: 2"); notes.Add("Fan range protocol: 1"); pilot.Apply(command, current, rows, notes, admin && boardEnabled); }
+                    if (pilotEnabled) { notes.Add("Fan pilot protocol: 2"); notes.Add("Fan range protocol: 2"); pilot.Apply(command, current, rows, notes, admin && boardEnabled); }
                 }
                 catch (Exception ex)
                 {
