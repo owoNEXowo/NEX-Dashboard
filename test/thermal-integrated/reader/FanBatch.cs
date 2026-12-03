@@ -62,15 +62,18 @@ internal sealed class FanBatch
             {
                 var d=rows.SingleOrDefault(r=>r.Id==e.GetProperty("Duty").GetString()&&r.Kind=="Control");
                 var f=rows.SingleOrDefault(r=>r.Id==e.GetProperty("Rpm").GetString()&&r.Kind=="Fan");
-                if(d==null||f==null||f.Value<100||d.Name!=f.Name||!System.Text.RegularExpressions.Regex.IsMatch(f.Name,@"^System Fan #[1-6]$"))throw new ArgumentException("Missing RPM or mismatched case-fan identity");
+                if(d==null||f==null||!FanPilot.ValidRpm(f.Value,active.TryGetValue(d.Id,out var prior)&&prior.ExpectedLowRpm(d.Id))||d.Name!=f.Name||!System.Text.RegularExpressions.Regex.IsMatch(f.Name,@"^System Fan #[1-6]$"))throw new ArgumentException("Missing RPM or mismatched case-fan identity");
                 if(e.GetProperty("Mode").GetString()=="Curve"&&!rows.Any(r=>r.Kind=="Temperature"&&r.Id==e.GetProperty("Source").GetString()))throw new ArgumentException("Missing curve temperature");
             }
+            // The last spinning case fan must never be stopped by this experimental controller.
+            var targets=entries.ToDictionary(e=>e.GetProperty("Duty").GetString()!,e=>FanPilot.RequestedTarget(e,rows),StringComparer.Ordinal);
             foreach(var e in entries)
             {
                 var id=e.GetProperty("Duty").GetString()!;
+                bool otherAirflow=rows.Any(f=>f.Kind=="Fan" && f.Value>=100 && f.Id!=e.GetProperty("Rpm").GetString() && FanPilot.IsCasePair(f.Id.Replace("/fan/","/control/"),f.Id) && (!targets.TryGetValue(f.Id.Replace("/fan/","/control/"),out var requested)||requested>=35));
                 if(!active.TryGetValue(id,out var pilot)){pilot=new FanPilot();active.Add(id,pilot);}
                 var response=new List<string>();
-                pilot.Apply(e.GetRawText(),computer,rows,response,allowed);
+                pilot.Apply(e.GetRawText(),computer,rows,response,allowed,otherAirflow);
                 notes.AddRange(response);
                 if(response.Any(n=>n.Contains("PWM readback disagrees")||n.StartsWith("Fan pilot: restore failed",StringComparison.Ordinal)))faulted=true;
                 if(!response.Any(n=>n.StartsWith("Fan pilot: requested",StringComparison.Ordinal))||response.Any(n=>n.StartsWith("Fan pilot: restore failed",StringComparison.Ordinal)))

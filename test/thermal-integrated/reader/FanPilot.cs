@@ -14,7 +14,7 @@ internal sealed class FanPilot
 {
     private IControl? active;
     private string activeId = "";
-    private float floor;
+    private int restartGrace;
     private bool Faulted;
     private float lastCommand = float.NaN;
     private int mismatchSamples;
@@ -29,10 +29,26 @@ internal sealed class FanPilot
         for(int i=1;i<x.Length;i++) if(t<=x[i]) return y[i-1]+(y[i]-y[i-1])*(t-x[i-1])/(x[i]-x[i-1]);
         return y[^1];
     }
-    internal static double Guard(double target, double floor, double cpu, double gpu)
+    internal static double Guard(double target, double cpu, double gpu, double board, double vrm, bool otherAirflow)
     {
-        if (!double.IsFinite(target) || target<0 || target>100 || !double.IsFinite(floor) || floor<0 || floor>100 || !double.IsFinite(cpu) || cpu<=0 || !double.IsFinite(gpu) || gpu<=0) throw new ArgumentException("Invalid safety input");
-        return cpu>=85 || gpu>=80 ? 100 : Math.Max(Math.Max(70,floor),target);
+        if (!double.IsFinite(target) || target<0 || target>100 || !double.IsFinite(cpu) || cpu<=0 || !double.IsFinite(gpu) || gpu<=0) throw new ArgumentException("Invalid safety input");
+        if(cpu>=85 || gpu>=80 || board>=55 || vrm>=85)return 100;
+        // Missing board telemetry, or rising temperatures, retain the previous conservative floor.
+        if(!double.IsFinite(board) || board<=0 || !double.IsFinite(vrm) || vrm<=0 || cpu>=75 || gpu>=70 || board>=48 || vrm>=75)return Math.Max(70,target);
+        // Fan Stop is conditional, never stop the last confirmed source of case airflow.
+        if(!otherAirflow && target<35)return 35;
+        if(target==0 && (cpu>=65 || gpu>=55 || board>=45 || vrm>=65))return 35;
+        return target;
+    }
+    internal bool ExpectedLowRpm(string duty) => activeId==duty && (lastCommand==0 || restartGrace>0);
+    internal static bool ValidRpm(double rpm,bool expectedLow) => double.IsFinite(rpm) && rpm>=0 && (rpm>=100 || expectedLow);
+    internal static double RequestedTarget(JsonElement req,List<Reading> rows)
+    {
+        string mode=req.GetProperty("Mode").GetString()??"";
+        if(mode=="Fixed")return req.GetProperty("Percent").GetDouble();
+        if(mode!="Curve")throw new ArgumentException("Invalid mode");
+        var source=req.GetProperty("Source").GetString();var temp=rows.SingleOrDefault(r=>r.Id==source && r.Kind=="Temperature");if(temp==null)throw new ArgumentException("Temperature source missing");
+        var points=req.GetProperty("Points").EnumerateArray().ToArray();return Curve(points.Select(p=>p.GetProperty("X").GetDouble()).ToArray(),points.Select(p=>p.GetProperty("Y").GetDouble()).ToArray(),temp.Value);
     }
     internal static readonly string[] BoardControllerNames = new[]{"FanControl","HWiNFO64","HWiNFO32","LibreHardwareMonitor","OpenHardwareMonitor","SpeedFan","ArgusMonitor","ArmouryCrate"};
     // Afterburner controls GPU fans, which this case-only pilot never writes.
@@ -97,10 +113,10 @@ internal sealed class FanPilot
     internal void Release(List<string> notes)
     {
         if(active==null)return;
-        try{active.SetDefault();notes.Add("Fan pilot: firmware restored for "+activeId);active=null;activeId="";lastCommand=float.NaN;mismatchSamples=0;}
+        try{active.SetDefault();notes.Add("Fan pilot: firmware restored for "+activeId);active=null;activeId="";lastCommand=float.NaN;mismatchSamples=0;restartGrace=0;}
         catch(Exception ex){Faulted=true;notes.Add("Fan pilot: restore failed: "+ex.GetType().Name);}
     }
-    internal void Apply(string? json, Computer computer, List<Reading> rows, List<string> notes, bool allowed)
+    internal void Apply(string? json, Computer computer, List<Reading> rows, List<string> notes, bool allowed, bool otherAirflow)
     {
         if(string.IsNullOrEmpty(json)){Release(notes);return;}
         if(!allowed || Faulted){Release(notes);notes.Add("Fan pilot: blocked; motherboard unavailable or controller fault");return;}
@@ -113,19 +129,23 @@ internal sealed class FanPilot
             string duty=req.GetProperty("Duty").GetString()??"",rpm=req.GetProperty("Rpm").GetString()??"";
             if(!IsCasePair(duty,rpm))throw new ArgumentException("Unsupported fan pair");
             var d=rows.SingleOrDefault(r=>r.Id==duty && r.Kind=="Control");var f=rows.SingleOrDefault(r=>r.Id==rpm && r.Kind=="Fan");
-            if(d==null || f==null || f.Value<100 || d.Name!=f.Name || !Regex.IsMatch(f.Name,@"^System Fan #[1-6]$"))throw new ArgumentException("Fan RPM or identity not confirmed");
+            if(d==null || f==null || !ValidRpm(f.Value,ExpectedLowRpm(duty)) || d.Name!=f.Name || !Regex.IsMatch(f.Name,@"^System Fan #[1-6]$"))throw new ArgumentException("Fan RPM or identity not confirmed");
             var cpu=rows.Where(r=>r.Kind=="Temperature" && Regex.IsMatch(r.Id,@"^/(amdcpu|intelcpu)/") && Regex.IsMatch(r.Name,"Tctl|Package",RegexOptions.IgnoreCase)).Select(r=>r.Value).DefaultIfEmpty(double.NaN).Max();
             var gpu=rows.Where(r=>r.Kind=="Temperature" && r.Id.StartsWith("/gpu-nvidia/") && r.Name=="GPU Core").Select(r=>r.Value).DefaultIfEmpty(double.NaN).Max();
-            double target;string mode=req.GetProperty("Mode").GetString()??"";
-            if(mode=="Fixed")target=req.GetProperty("Percent").GetDouble();
-            else if(mode=="Curve"){
-                var source=req.GetProperty("Source").GetString();var temp=rows.SingleOrDefault(r=>r.Id==source && r.Kind=="Temperature");if(temp==null)throw new ArgumentException("Temperature source missing");
-                var points=req.GetProperty("Points").EnumerateArray().ToArray();target=Curve(points.Select(p=>p.GetProperty("X").GetDouble()).ToArray(),points.Select(p=>p.GetProperty("Y").GetDouble()).ToArray(),temp.Value);
-            }else{Release(notes);return;}
+            double target=RequestedTarget(req,rows);
+            string boardPrefix=duty.Substring(0,duty.LastIndexOf("/control/",StringComparison.Ordinal));
+            var board=rows.Where(r=>r.Kind=="Temperature" && r.Id.StartsWith(boardPrefix+"/temperature/",StringComparison.Ordinal) && r.Name=="System").Select(r=>r.Value).DefaultIfEmpty(double.NaN).Max();
+            var vrm=rows.Where(r=>r.Kind=="Temperature" && r.Id.StartsWith(boardPrefix+"/temperature/",StringComparison.Ordinal) && r.Name=="VRM MOS").Select(r=>r.Value).DefaultIfEmpty(double.NaN).Max();
             var control=computer.Hardware.SelectMany(Sensors).SingleOrDefault(s=>s.Identifier.ToString()==duty && s.SensorType==SensorType.Control)?.Control;
             if(control==null)throw new ArgumentException("No writable controller");
-            if(activeId!=duty){Release(notes);if(active!=null)throw new InvalidOperationException("Previous controller was not restored");floor=(float)d.Value;}
-            var safe=(float)Guard(target,floor,cpu,gpu);
+            if(activeId!=duty){Release(notes);if(active!=null)throw new InvalidOperationException("Previous controller was not restored");}
+            var guarded=(float)Guard(target,cpu,gpu,board,vrm,otherAirflow);
+            if(guarded==0 && control.MinSoftwareValue>0)throw new ArgumentException("Fan Stop not supported by this controller");
+            var safe=Math.Max(control.MinSoftwareValue,guarded);
+            if(lastCommand==0 && safe>0)restartGrace=2;
+            else if(safe>0 && f.Value<100 && restartGrace>0)restartGrace--;
+            else if(f.Value>=100)restartGrace=0;
+            if(safe>0 && f.Value<100 && restartGrace==0)throw new InvalidOperationException("Fan did not restart or stalled; restoring firmware");
             // Do not repeatedly fight a controller that overwrites our setting.
             if(activeId==duty && float.IsFinite(lastCommand))
             {
@@ -145,7 +165,8 @@ internal sealed class FanPilot
         if(AdvisoryControllerNames.Any(BoardControllerNames.Contains) || !AdvisoryControllerNames.Contains("NZXT CAM") || BoardControllerNames.Contains("MSI.CentralServer") || !BoardControllerNames.Contains("FanControl"))throw new Exception("Controller scope regression");
         if(!IsCasePair("/lpc/nct6687dr/0/control/15","/lpc/nct6687dr/0/fan/15") || IsCasePair("/lpc/nct6687dr/0/control/1","/lpc/nct6687dr/0/fan/1") || IsCasePair("/lpc/nct6687dr/0/control/15","/lpc/nct6687dr/0/fan/14"))throw new Exception("Fan pair test");
         long n=DateTime.UtcNow.Ticks;if(!ValidLease(n,n)||ValidLease(n-TimeSpan.FromSeconds(11).Ticks,n)||ValidLease(n+1,n))throw new Exception("Lease test");
-        if(Curve(new[]{0d,100d},new[]{0d,100d},50)!=50 || Guard(45,30,50,40)!=70 || Guard(75,90,50,40)!=90 || Guard(70,30,90,40)!=100)throw new Exception("Guard test");
+        if(Curve(new[]{0d,100d},new[]{0d,100d},50)!=50 || Guard(15,50,40,35,45,true)!=15 || Guard(0,50,40,35,45,true)!=0 || Guard(0,50,40,35,45,false)!=35 || Guard(0,66,40,35,45,true)!=35 || Guard(10,76,40,35,45,true)!=70 || Guard(0,90,40,35,45,true)!=100 || Guard(0,50,40,double.NaN,45,true)!=70)throw new Exception("Guard test");
+        if(ValidRpm(0,false)||!ValidRpm(0,true)||!ValidRpm(200,false)||ValidRpm(double.NaN,true))throw new Exception("RPM validation test");
         bool invalid=false;try{Curve(new[]{50d,40d},new[]{50d,80d},45);}catch(ArgumentException){invalid=true;}if(!invalid)throw new Exception("Invalid curve accepted");
     }
 }
