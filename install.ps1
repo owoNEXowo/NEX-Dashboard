@@ -1,7 +1,7 @@
 # NEX Dashboard - online installer (test build)
 & {
 [CmdletBinding()]
-param([switch]$CheckOnly)
+param([switch]$CheckOnly, [string]$ReleaseTag)
 
 $ErrorActionPreference = 'Stop'
 $repo = 'owoNEXowo/NEX-Dashboard'
@@ -49,14 +49,18 @@ try {
         [Net.ServicePointManager]::SecurityProtocol = $oldTls -bor [Net.SecurityProtocolType]::Tls12
     }
     Write-Host 'NEX Dashboard / Online Installer' -ForegroundColor Magenta
-    Write-Host $m.Find -ForegroundColor Cyan
-    $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases/latest" -Headers $headers -TimeoutSec 30
-    if ($null -eq $release -or $release.draft -ne $false -or $release.prerelease -ne $false -or [string]$release.tag_name -cnotmatch '^v(\d+\.\d+\.\d+)$') {
-        throw 'No supported stable release was returned by GitHub.'
+    if ($ReleaseTag) { Write-Host ('Finding explicitly selected preview: ' + $ReleaseTag) -ForegroundColor Cyan } else { Write-Host $m.Find -ForegroundColor Cyan }
+    if ($ReleaseTag) {
+        if ($ReleaseTag -cnotmatch '^v\d+\.\d+\.\d+-preview\.[1-9]\d*$') { throw 'Invalid explicit preview tag.' }
+        $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases/tags/$ReleaseTag" -Headers $headers -TimeoutSec 30
+        if ($null -eq $release -or $release.draft -ne $false -or $release.prerelease -ne $true -or $release.tag_name -cne $ReleaseTag) { throw 'No matching published preview release.' }
+    } else {
+        $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases/latest" -Headers $headers -TimeoutSec 30
+        if ($null -eq $release -or $release.draft -ne $false -or $release.prerelease -ne $false -or [string]$release.tag_name -cnotmatch '^v(\d+\.\d+\.\d+)$') { throw 'No supported stable release was returned by GitHub.' }
     }
     # Extract the validated version without depending on the automatic Matches variable.
     $version = ([string]$release.tag_name).Substring(1)
-    $zipAsset = Get-NexInstallerAsset $release "NexDashboard-$version-EasyInstall.zip" 20MB
+    $zipAsset = Get-NexInstallerAsset $release "NexDashboard-$version-EasyInstall.zip" 100MB
     $scriptAsset = Get-NexInstallerAsset $release "NexDashboard-$version-Public.ps1" 20MB
     Write-Host "Version: $version"
     $temp = Join-Path ([IO.Path]::GetTempPath()) ('NexOnline-' + [guid]::NewGuid().ToString('N'))
@@ -100,7 +104,12 @@ try {
     Expand-Archive -LiteralPath $zip -DestinationPath $stage
     $setup = Join-Path $stage 'Install.cmd'
     if (-not (Test-Path -LiteralPath $setup -PathType Leaf)) { throw 'Install.cmd is missing from the release.' }
-    Assert-NexInstallerFile (Join-Path $stage $scriptAsset.Name) $scriptAsset
+    $scriptCandidates = @(
+        (Join-Path $stage $scriptAsset.Name)
+        (Join-Path $stage 'src/NexDashboard.ps1')
+    ) | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf }
+    if (@($scriptCandidates).Count -ne 1) { throw 'Missing or ambiguous PowerShell payload in release archive.' }
+    Assert-NexInstallerFile (@($scriptCandidates)[0]) $scriptAsset
     Write-Host $m.Verified -ForegroundColor Green
     if ($CheckOnly) {
         Write-Host $m.Check -ForegroundColor Green
